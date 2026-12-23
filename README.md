@@ -4,7 +4,7 @@
 1. Install Node.js 22 or newer (LTS), PostgreSQL (with command line tools), Git and VS Code.
    Add PostgreSQL's `bin` folder to PATH so that `psql` works.
 2. `npm ci`
-3. `psql -U postgres -v owner_password=CHANGE_ME -v app_password=CHANGE_ME_TOO -f db/setup.sql`
+3. `psql -U postgres -v owner_password=admin -v app_password=app -f db/setup.sql`
 4. `copy .env.example .env`, then put the same passwords in `.env` (use letters and numbers).
 5. `npm run db:migrate`
 6. In two terminals: `npm run dev:server` and `npm run dev:client`, then open http://localhost:5173

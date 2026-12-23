@@ -1,2 +1,9 @@
-:root { color-scheme: light dark; font-family: 'Segoe UI', system-ui, sans-serif; }
-body { margin: 0; padding: 2rem; }
+:root { color-scheme: light dark; font-family: 'Segoe UI', system-ui, sans-serif; --accent: light-dark(#14532d, #86d3a3); }
+body { margin: 0; padding: 1.5rem; }
+h1 { color: var(--accent); }
+.card { max-width: 22rem; margin: 10vh auto; display: grid; gap: 1rem; }
+label { display: grid; gap: 0.3rem; }
+input, button { font: inherit; padding: 0.6rem; }
+button { cursor: pointer; }
+header { display: flex; gap: 1rem; align-items: center; border-bottom: 3px solid var(--accent); padding-bottom: 0.75rem; }
+header span { margin-left: auto; }
