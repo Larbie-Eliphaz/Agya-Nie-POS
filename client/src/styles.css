@@ -1,9 +1,244 @@
-:root { color-scheme: light dark; font-family: 'Segoe UI', system-ui, sans-serif; --accent: light-dark(#14532d, #86d3a3); }
-body { margin: 0; padding: 1.5rem; }
-h1 { color: var(--accent); }
-.card { max-width: 22rem; margin: 10vh auto; display: grid; gap: 1rem; }
-label { display: grid; gap: 0.3rem; }
-input, button { font: inherit; padding: 0.6rem; }
-button { cursor: pointer; }
-header { display: flex; gap: 1rem; align-items: center; border-bottom: 3px solid var(--accent); padding-bottom: 0.75rem; }
-header span { margin-left: auto; }
+:root {
+  color-scheme: light;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #1c2a23;
+  background: #f4f6f3;
+  --green: #14603f;
+  --green-dark: #0e4730;
+  --amber: #e8a317;
+  --line: #dde4de;
+  --muted: #5d6b63;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+}
+h2,
+h3 {
+  margin: 0;
+}
+.muted,
+small {
+  color: var(--muted);
+}
+input,
+select,
+button {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid #c5cfc7;
+  padding: 0.6rem 0.8rem;
+  background: #fff;
+  color: inherit;
+}
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 1px;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover {
+  border-color: var(--green);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.primary,
+form button:not([type]) {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.primary:hover,
+form button:not([type]):hover {
+  background: var(--green-dark);
+}
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+[role='alert'] {
+  color: #a1261b;
+  background: #fdecea;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: linear-gradient(160deg, var(--green) 0 45%, #f4f6f3 45%);
+}
+.card,
+.panel,
+.tile,
+.scroll {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0f2a1c14;
+}
+.card {
+  width: min(24rem, 100%);
+  padding: 2rem;
+  display: grid;
+  gap: 1rem;
+  text-align: center;
+  border-top: 6px solid var(--amber);
+}
+.card label {
+  text-align: left;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  min-height: 100vh;
+}
+aside {
+  background: var(--green-dark);
+  color: #fff;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+aside strong {
+  font-size: 1.3rem;
+  margin-bottom: 1rem;
+}
+aside button {
+  background: none;
+  border: 0;
+  color: #fff;
+  text-align: left;
+}
+aside button:hover,
+aside button.active {
+  background: #ffffff22;
+}
+aside button.active {
+  box-shadow: inset 4px 0 var(--amber);
+}
+aside small {
+  margin-top: auto;
+  color: #cfe3d8;
+}
+.content {
+  min-width: 0;
+}
+header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+main {
+  padding: 1.5rem;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.tile {
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.panel h2,
+.panel h3,
+.panel .row,
+.panel > small {
+  grid-column: 1 / -1;
+  margin-block: 0;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: #eaf1ec;
+  font-size: 0.85rem;
+}
+td {
+  text-transform: none;
+}
+.badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #dff2e6;
+  color: #14603f;
+}
+.badge.Inactive {
+  background: #eceeed;
+  color: #4f5a54;
+}
+.badge.Locked {
+  background: #fdecea;
+  color: #a1261b;
+}
+
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  aside {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.75rem;
+  }
+  aside strong {
+    margin: 0 0.5rem 0 0;
+  }
+  aside small {
+    display: none;
+  }
+}

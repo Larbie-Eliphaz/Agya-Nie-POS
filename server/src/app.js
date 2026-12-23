@@ -1,7 +1,8 @@
-import express, { type ErrorRequestHandler } from 'express';
+import express from 'express';
 import helmet from 'helmet';
 import { auth, requireAuth, requireRole, roles } from './auth.js';
 import { pool } from './db.js';
+import { users } from './users.js';
 
 export const app = express();
 app.use(helmet());
@@ -9,10 +10,12 @@ app.use(express.json({ limit: '100kb' }));
 
 // Other websites cannot send this header to us, which blocks forged requests (CSRF).
 app.use((req, res, next) => {
-  if (req.method !== 'GET' && req.get('x-requested-with') !== 'pos') return void res.status(403).json({ error: 'Blocked.' });
+  if (req.method !== 'GET' && req.get('x-requested-with') !== 'pos')
+    return void res.status(403).json({ error: 'Blocked.' });
   next();
 });
 app.use('/api/auth', auth);
+app.use('/api/users', users);
 for (const role of roles) {
   app.get(`/api/dashboard/${role}`, requireAuth, requireRole(role), (_req, res) => void res.json({ role }));
 }
@@ -27,7 +30,7 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+const onError = (err, _req, res, _next) => {
   console.error(err);
   res.status(err.status ?? 500).json({ error: 'Something went wrong. Try again.' });
 };
