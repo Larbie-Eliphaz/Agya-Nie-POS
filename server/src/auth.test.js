@@ -8,16 +8,16 @@ import { pool } from './db.js';
 // Development database only: creates a temporary user and removes it afterwards.
 const owner = new pg.Pool({ connectionString: process.env.MIGRATION_DATABASE_URL });
 const server = app.listen(0);
-const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api`;
+const base = `http://127.0.0.1:${server.address().port}/api`;
 const username = `test_${Date.now()}`;
 const password = 'temporary-pass-1';
-const call = (path: string, body?: object, cookie = '') =>
+const call = (path, body, cookie = '') =>
   fetch(base + path, {
     method: body ? 'POST' : 'GET',
     headers: { 'content-type': 'application/json', 'x-requested-with': 'pos', cookie },
     body: body && JSON.stringify(body),
   });
-const cookieOf = (res: Response) => res.headers.get('set-cookie')!.split(';')[0];
+const cookieOf = (res) => res.headers.get('set-cookie').split(';')[0];
 
 after(async () => {
   await owner.query('DELETE FROM users WHERE username = $1', [username]);

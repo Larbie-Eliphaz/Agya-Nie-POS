@@ -1,28 +1,40 @@
 import { createHash, randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
-import { Router, type Request, type Response, type NextFunction } from 'express';
+import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { pool } from './db.js';
 
-export const roles = ['super_admin', 'admin', 'accounts', 'sales', 'distributor', 'customer'] as const;
-type User = { id: string; username: string; fullName: string; role: string; mustChangePassword: boolean };
+export const roles = ['super_admin', 'admin', 'accounts', 'sales', 'distributor', 'customer'];
 
 const IDLE_MINUTES = 30;
-const cookie = { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/' } as const;
-const sha = (value: string) => createHash('sha256').update(value).digest('hex');
-const token = (req: Request) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
+const cookie = {
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+};
+const sha = (value) => createHash('sha256').update(value).digest('hex');
+const token = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
 const dummyHash = await argon2.hash(randomBytes(16).toString('hex'));
-const audit = (req: Request, userId: string | null, action: string) =>
-  pool.query('INSERT INTO audit_logs (user_id, action, ip) VALUES ($1,$2,$3)', [userId, action, req.ip]);
+export const audit = (req, userId, action, targetId = null) =>
+  pool.query('INSERT INTO audit_logs (user_id, action, ip, target_id) VALUES ($1,$2,$3,$4)', [
+    userId,
+    action,
+    req.ip,
+    targetId,
+  ]);
 
-async function startSession(res: Response, userId: string) {
+async function startSession(res, userId) {
   const value = randomBytes(32).toString('hex');
-  await pool.query("INSERT INTO sessions VALUES ($1,$2,now(),now() + interval '12 hours')", [sha(value), userId]);
+  await pool.query("INSERT INTO sessions VALUES ($1,$2,now(),now() + interval '12 hours')", [
+    sha(value),
+    userId,
+  ]);
   res.cookie('sid', value, cookie);
 }
 
-export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req, res, next) {
   const value = token(req);
   const { rows } = value
     ? await pool.query(
@@ -35,18 +47,20 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       )
     : { rows: [] };
   if (!rows[0]) return void res.status(401).json({ error: 'Please log in.' });
-  res.locals.user = rows[0] as User;
+  res.locals.user = rows[0];
   next();
 }
 
 // The super admin passes every role check.
-export const requireRole = (...allowed: string[]) => (_req: Request, res: Response, next: NextFunction) => {
-  const user = res.locals.user as User;
-  if (user.mustChangePassword) return void res.status(403).json({ error: 'Change your password first.' });
-  if (user.role !== 'super_admin' && !allowed.includes(user.role))
-    return void res.status(403).json({ error: 'You do not have access.' });
-  next();
-};
+export const requireRole =
+  (...allowed) =>
+  (_req, res, next) => {
+    const user = res.locals.user;
+    if (user.mustChangePassword) return void res.status(403).json({ error: 'Change your password first.' });
+    if (user.role !== 'super_admin' && !allowed.includes(user.role))
+      return void res.status(403).json({ error: 'You do not have access.' });
+    next();
+  };
 
 export const auth = Router();
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 20, skipSuccessfulRequests: true });
@@ -82,7 +96,7 @@ auth.post('/login', limiter, async (req, res) => {
 auth.get('/me', requireAuth, (_req, res) => void res.json(res.locals.user));
 
 auth.post('/logout', requireAuth, async (req, res) => {
-  await pool.query('DELETE FROM sessions WHERE token_hash = $1', [sha(token(req)!)]);
+  await pool.query('DELETE FROM sessions WHERE token_hash = $1', [sha(token(req))]);
   await audit(req, res.locals.user.id, 'logout');
   res.clearCookie('sid', cookie).json({ ok: true });
 });
@@ -93,7 +107,7 @@ auth.post('/password', limiter, requireAuth, async (req, res) => {
     .safeParse(req.body);
   if (!body.success || body.data.current === body.data.next)
     return void res.status(400).json({ error: 'Use a new password of at least 10 characters.' });
-  const { id } = res.locals.user as User;
+  const { id } = res.locals.user;
   const { rows } = await pool.query('SELECT password_hash FROM users WHERE id = $1', [id]);
   if (!(await argon2.verify(rows[0].password_hash, body.data.current)))
     return void res.status(400).json({ error: 'Your current password is wrong.' });

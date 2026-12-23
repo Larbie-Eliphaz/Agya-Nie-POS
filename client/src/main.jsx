@@ -1,0 +1,131 @@
+import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+import { api } from './api';
+import { Users } from './Users';
+
+const dashboards = {
+  super_admin: { title: 'Super admin', items: ['Whole business', 'Settings', 'Backups', 'Audit log'] },
+  admin: { title: 'Admin', items: ['Staff', 'Stock', 'Customers', 'Approvals'] },
+  accounts: { title: 'Accounts', items: ['Payments', 'Debtors', 'Creditors', 'Expenses'] },
+  sales: { title: 'Sales', items: ['New order', 'My orders'] },
+  distributor: { title: 'Deliveries', items: ['Pending', 'Completed'] },
+  customer: { title: 'My account', items: ['Orders', 'Receipts', 'Balance'] },
+};
+
+function PasswordForm({ change, onDone }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api(change ? '/auth/password' : '/auth/login', Object.fromEntries(new FormData(e.currentTarget)));
+      onDone();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="login">
+      <form className="card" onSubmit={submit}>
+        <h1>{change ? 'Choose a new password' : 'Agya nie POS'}</h1>
+        <label>
+          {change ? 'Current password' : 'Username'}
+          <input
+            name={change ? 'current' : 'username'}
+            type={change ? 'password' : 'text'}
+            required
+            autoFocus
+          />
+        </label>
+        <label>
+          {change ? 'New password (10 or more characters)' : 'Password'}
+          <input name={change ? 'next' : 'password'} type="password" required minLength={change ? 10 : 1} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy}>{change ? 'Save password' : 'Log in'}</button>
+        <small>Powered by Aenex Tech</small>
+      </form>
+    </div>
+  );
+}
+
+function App() {
+  const [user, setUser] = useState();
+  const [page, setPage] = useState('home');
+  const load = useCallback(() => void api('/auth/me').then(setUser, () => setUser(null)), []);
+  const logout = useCallback(() => void api('/auth/logout', {}).finally(() => setUser(null)), []);
+  useEffect(load, [load]);
+
+  useEffect(() => {
+    if (!user) return;
+    let timer = setTimeout(logout, 30 * 60_000);
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(logout, 30 * 60_000);
+    };
+    const events = ['pointerdown', 'keydown'];
+    events.forEach((name) => addEventListener(name, reset));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((name) => removeEventListener(name, reset));
+    };
+  }, [user, logout]);
+
+  if (user === undefined) return <p>Loading…</p>;
+  if (!user) return <PasswordForm key="login" change={false} onDone={load} />;
+  if (user.mustChangePassword) return <PasswordForm key="change" change onDone={load} />;
+  const dashboard = dashboards[user.role];
+  const canManage = user.role === 'admin' || user.role === 'super_admin';
+  const current = canManage ? page : 'home';
+  const nav = (id, text) => (
+    <button className={current === id ? 'active' : ''} onClick={() => setPage(id)}>
+      {text}
+    </button>
+  );
+  return (
+    <div className="layout">
+      <aside>
+        <strong>Agya nie</strong>
+        {nav('home', 'Dashboard')}
+        {canManage && nav('users', 'Users')}
+        <small>Powered by Aenex Tech</small>
+      </aside>
+      <div className="content">
+        <header>
+          <span>
+            {user.fullName} <span className="muted">({dashboard.title})</span>
+          </span>
+          <button onClick={logout}>Log out</button>
+        </header>
+        <main>
+          {current === 'users' ? (
+            <Users />
+          ) : (
+            <>
+              <h1>Welcome, {user.fullName}</h1>
+              <div className="tiles">
+                {dashboard.items.map((item) => (
+                  <div className="tile" key={item}>
+                    <h3>{item}</h3>
+                    <small>Coming soon</small>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

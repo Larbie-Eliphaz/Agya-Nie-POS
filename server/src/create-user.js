@@ -5,10 +5,15 @@ import { roles } from './auth.js';
 import { pool } from './db.js';
 
 let hidden = false;
-const output = new Writable({ write: (chunk, _e, done) => { if (!hidden) process.stdout.write(chunk); done(); } });
+const output = new Writable({
+  write: (chunk, _e, done) => {
+    if (!hidden) process.stdout.write(chunk);
+    done();
+  },
+});
 const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
 const lines = rl[Symbol.asyncIterator]();
-async function ask(question: string, secret = false) {
+async function ask(question, secret = false) {
   process.stdout.write(question);
   hidden = secret;
   const { value } = await lines.next();
@@ -30,7 +35,7 @@ try {
   );
   console.log(`Created ${username}.`);
 } catch (err) {
-  console.error('Not created:', (err as Error).message);
+  console.error('Not created:', err.message);
   process.exitCode = 1;
 } finally {
   rl.close();
