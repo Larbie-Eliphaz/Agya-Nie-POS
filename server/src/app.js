@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import { auth, requireAuth, requireRole, roles } from './auth.js';
 import { pool } from './db.js';
 import { users } from './users.js';
+import { products } from './products.js';
 
 export const app = express();
 app.use(helmet());
@@ -16,6 +17,7 @@ app.use((req, res, next) => {
 });
 app.use('/api/auth', auth);
 app.use('/api/users', users);
+app.use('/api/products', products);
 for (const role of roles) {
   app.get(`/api/dashboard/${role}`, requireAuth, requireRole(role), (_req, res) => void res.json({ role }));
 }

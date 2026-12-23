@@ -242,3 +242,21 @@ td {
     display: none;
   }
 }
+.badge.Low {
+  background: #fdf0d3;
+  color: #7a5200;
+}
+.badge.Out {
+  background: #fdecea;
+  color: #a1261b;
+}
+.panel > h3 {
+  margin-top: 0.5rem;
+}
+label small {
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.panel label {
+  align-content: start;
+}
