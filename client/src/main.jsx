@@ -6,6 +6,7 @@ import { Users } from './Users';
 import { Dashboard } from './Dashboard';
 import { Debtors } from './Debtors';
 import { Accounts } from './Accounts';
+import { Reports } from './Reports';
 import { Products } from './Products';
 import { Partners } from './Partners';
 import { Purchases } from './Purchases';
@@ -99,6 +100,7 @@ function App() {
   const canSeeSuppliers = canManage || user.role === 'accounts';
   const canDeliver = canManage || user.role === 'distributor';
   const current =
+    (page === 'reports' && user.role !== 'customer') ||
     (page === 'accounts' && canSeeSuppliers) ||
     (page === 'debtors' && canSeeSuppliers) ||
     (page === 'deliveries' && canDeliver)
@@ -126,6 +128,7 @@ function App() {
         {canSeeSuppliers && nav('payments', 'Payments')}
         {canSeeSuppliers && nav('debtors', 'Debtors')}
         {canSeeSuppliers && nav('accounts', 'Accounts')}
+        {user.role !== 'customer' && nav('reports', 'Reports')}
         {canDeliver && nav('deliveries', 'Deliveries')}
         {canSeeStock && nav('products', 'Products')}
         {canSeeStock && nav('customers', 'Customers')}
@@ -142,7 +145,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'accounts' ? (
+          {current === 'reports' ? (
+            <Reports role={user.role} />
+          ) : current === 'accounts' ? (
             <Accounts role={user.role} />
           ) : current === 'debtors' ? (
             <Debtors role={user.role} />
