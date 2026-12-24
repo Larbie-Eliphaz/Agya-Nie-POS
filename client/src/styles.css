@@ -319,3 +319,27 @@ label small {
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.4rem;
 }
+.badge.flag-green {
+  background: #dff2e6;
+  color: #14603f;
+}
+.badge.flag-yellow {
+  background: #ffe862;
+  color: #4d3d00;
+}
+.badge.flag-orange {
+  background: #f28c28;
+  color: #2b1400;
+}
+.badge.flag-red {
+  background: #d32f2f;
+  color: #fff;
+}
+.badge.flag-dark_red {
+  background: #7f0f16;
+  color: #fff;
+}
+.badge.flag-black {
+  background: #111;
+  color: #fff;
+}

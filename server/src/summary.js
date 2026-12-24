@@ -33,7 +33,7 @@ summary.get('/', async (_req, res) => {
   const [totals] = await rows(
     `SELECT coalesce(sum(goods_total) FILTER (WHERE created_at::date = current_date), 0) AS sales,
        count(*) FILTER (WHERE created_at::date = current_date)::int AS orders,
-       coalesce(sum(goods_total + deposit_total - ${paid}), 0) AS owed,
+       coalesce(sum(goods_total + deposit_total - ${paid}) FILTER (WHERE payment_type = 'credit'), 0) AS owed,
        count(*) FILTER (WHERE due_date < current_date AND goods_total + deposit_total > ${paid})::int AS overdue
      FROM orders o WHERE ${mine} AND status <> 'cancelled'`,
   );

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { audit, requireAuth, requireRole } from './auth.js';
 import { pool } from './db.js';
+import { bands } from './debtors.js';
 
 const order = z.object({
   customerId: z.uuid().or(z.literal('')),
@@ -132,15 +133,16 @@ orders.post('/', async (req, res) => {
         [orderId],
       );
       if (credit) {
-        const check = await db.query(
-          `SELECT coalesce(sum(goods_total + deposit_total - coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = orders.id AND y.status = 'confirmed'), 0)), 0) > $2
-             OR coalesce(bool_or(due_date < current_date AND goods_total + deposit_total > coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = orders.id AND y.status = 'confirmed'), 0)), false) AS blocked
-           FROM orders WHERE customer_id = $1 AND payment_type = 'credit' AND status <> 'cancelled'`,
+        const b = await bands(db);
+        const { rows: debt } = await db.query(
+          `SELECT coalesce(max(days), 0)::int AS days, sum(balance) > $2 AS over_limit
+           FROM open_debts WHERE customer_id = $1`,
           [o.customerId, customer.credit_limit],
         );
+        if (debt[0].days > b.dark_red) throw new Refused('No new credit: this customer is far overdue.');
         await db.query('UPDATE orders SET status = $2 WHERE id = $1', [
           orderId,
-          check.rows[0].blocked ? 'awaiting_approval' : 'credit_approved',
+          debt[0].over_limit || debt[0].days > b.red ? 'awaiting_approval' : 'credit_approved',
         ]);
       }
       return orderId;
