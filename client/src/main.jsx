@@ -8,6 +8,7 @@ import { Partners } from './Partners';
 import { Purchases } from './Purchases';
 import { Orders } from './Orders';
 import { Payments } from './Payments';
+import { Deliveries } from './Deliveries';
 
 const dashboards = {
   super_admin: { title: 'Super admin', items: ['Whole business', 'Settings', 'Backups', 'Audit log'] },
@@ -88,16 +89,19 @@ function App() {
   const canManage = user.role === 'admin' || user.role === 'super_admin';
   const canSeeStock = canManage || user.role === 'accounts' || user.role === 'sales';
   const canSeeSuppliers = canManage || user.role === 'accounts';
+  const canDeliver = canManage || user.role === 'distributor';
   const current =
-    (page === 'customers' && canSeeStock) ||
-    (page === 'suppliers' && canSeeSuppliers) ||
-    (page === 'purchases' && canSeeSuppliers) ||
-    (page === 'orders' && canSeeStock) ||
-    (page === 'payments' && canSeeSuppliers)
+    page === 'deliveries' && canDeliver
       ? page
-      : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
+      : (page === 'customers' && canSeeStock) ||
+          (page === 'suppliers' && canSeeSuppliers) ||
+          (page === 'purchases' && canSeeSuppliers) ||
+          (page === 'orders' && canSeeStock) ||
+          (page === 'payments' && canSeeSuppliers)
         ? page
-        : 'home';
+        : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
+          ? page
+          : 'home';
   const nav = (id, text) => (
     <button className={current === id ? 'active' : ''} onClick={() => setPage(id)}>
       {text}
@@ -110,6 +114,7 @@ function App() {
         {nav('home', 'Dashboard')}
         {canSeeStock && nav('orders', 'Orders')}
         {canSeeSuppliers && nav('payments', 'Payments')}
+        {canDeliver && nav('deliveries', 'Deliveries')}
         {canSeeStock && nav('products', 'Products')}
         {canSeeStock && nav('customers', 'Customers')}
         {canSeeSuppliers && nav('suppliers', 'Suppliers')}
@@ -125,7 +130,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'payments' ? (
+          {current === 'deliveries' ? (
+            <Deliveries canAssign={canManage} />
+          ) : current === 'payments' ? (
             <Payments role={user.role} />
           ) : current === 'orders' ? (
             <Orders canApprove={canManage} />
