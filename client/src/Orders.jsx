@@ -228,6 +228,17 @@ export function Orders({ canApprove }) {
           </p>
           <div className="row">
             <button onClick={() => print()}>Print or save as PDF</button>
+            {['paid', 'credit_approved'].includes(invoice.status) && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  confirm('Have the goods been handed over?') &&
+                  send(`/orders/${invoice.id}/release`, {}, 'Goods released and stock updated.')
+                }
+              >
+                Release goods
+              </button>
+            )}
             {canApprove && invoice.status === 'awaiting_approval' && (
               <button
                 disabled={busy}

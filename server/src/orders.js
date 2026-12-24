@@ -47,7 +47,7 @@ orders.get('/', async (_req, res) => {
     `SELECT o.id, 'INV-' || lpad(o.invoice_no::text, 6, '0') AS invoice, o.customer_name AS customer,
        o.payment_type AS "paymentType", o.fulfilment, o.delivery_address AS address, o.status,
        o.goods_total AS goods, o.deposit_total AS deposit, o.goods_total + o.deposit_total AS total,
-       o.due_date::text AS due, o.created_at AS at, u.full_name AS by,
+       coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = o.id AND y.status = 'confirmed'), 0) AS paid, o.due_date::text AS due, o.created_at AS at, u.full_name AS by,
        (SELECT json_agg(json_build_object('description', description, 'quantity', quantity,
           'price', unit_price, 'deposit', unit_deposit) ORDER BY id)
         FROM order_items WHERE order_id = o.id) AS items
@@ -133,8 +133,8 @@ orders.post('/', async (req, res) => {
       );
       if (credit) {
         const check = await db.query(
-          `SELECT coalesce(sum(goods_total + deposit_total), 0) > $2
-             OR coalesce(bool_or(due_date < current_date), false) AS blocked
+          `SELECT coalesce(sum(goods_total + deposit_total - coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = orders.id AND y.status = 'confirmed'), 0)), 0) > $2
+             OR coalesce(bool_or(due_date < current_date AND goods_total + deposit_total > coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = orders.id AND y.status = 'confirmed'), 0)), false) AS blocked
            FROM orders WHERE customer_id = $1 AND payment_type = 'credit' AND status <> 'cancelled'`,
           [o.customerId, customer.credit_limit],
         );
@@ -172,10 +172,30 @@ orders.post('/:id/cancel', async (req, res) => {
   const user = res.locals.user;
   const { rowCount } = await pool.query(
     `UPDATE orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1
-     AND status IN ('pending_payment','awaiting_approval','credit_approved') AND ($3 OR created_by = $4)`,
+     AND status IN ('pending_payment','awaiting_approval','credit_approved') AND ($3 OR created_by = $4)
+     AND NOT EXISTS (SELECT 1 FROM payments y WHERE y.order_id = orders.id AND y.status <> 'failed')`,
     [req.params.id, reason.data, isAdmin(user), user.id],
   );
   if (!rowCount) return void res.status(409).json({ error: 'You cannot cancel this order.' });
   await audit(req, user.id, `order_cancelled:${req.params.id}`);
+  res.json({ ok: true });
+});
+
+// Handing goods over takes them out of stock, once, and only when paid or on approved credit.
+orders.post('/:id/release', async (req, res) => {
+  const userId = res.locals.user.id;
+  const { rows } = z.uuid().safeParse(req.params.id).success
+    ? await pool.query(
+        `WITH released AS (
+           UPDATE orders SET status = 'released' WHERE id = $1 AND status IN ('paid','credit_approved')
+           RETURNING id, branch_id, invoice_no)
+         INSERT INTO stock_movements (product_id, branch_id, quantity, reason, note, user_id)
+         SELECT i.product_id, r.branch_id, -(i.quantity * i.unit_bottles), 'sold', 'Invoice ' || r.invoice_no, $2
+         FROM released r JOIN order_items i ON i.order_id = r.id RETURNING id`,
+        [req.params.id, userId],
+      )
+    : { rows: [] };
+  if (!rows[0]) return void res.status(409).json({ error: 'This order cannot be released.' });
+  await audit(req, userId, `order_released:${req.params.id}`);
   res.json({ ok: true });
 });

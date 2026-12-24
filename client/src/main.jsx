@@ -7,6 +7,7 @@ import { Products } from './Products';
 import { Partners } from './Partners';
 import { Purchases } from './Purchases';
 import { Orders } from './Orders';
+import { Payments } from './Payments';
 
 const dashboards = {
   super_admin: { title: 'Super admin', items: ['Whole business', 'Settings', 'Backups', 'Audit log'] },
@@ -91,7 +92,8 @@ function App() {
     (page === 'customers' && canSeeStock) ||
     (page === 'suppliers' && canSeeSuppliers) ||
     (page === 'purchases' && canSeeSuppliers) ||
-    (page === 'orders' && canSeeStock)
+    (page === 'orders' && canSeeStock) ||
+    (page === 'payments' && canSeeSuppliers)
       ? page
       : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
         ? page
@@ -107,6 +109,7 @@ function App() {
         <strong>Agya nie</strong>
         {nav('home', 'Dashboard')}
         {canSeeStock && nav('orders', 'Orders')}
+        {canSeeSuppliers && nav('payments', 'Payments')}
         {canSeeStock && nav('products', 'Products')}
         {canSeeStock && nav('customers', 'Customers')}
         {canSeeSuppliers && nav('suppliers', 'Suppliers')}
@@ -122,7 +125,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'orders' ? (
+          {current === 'payments' ? (
+            <Payments role={user.role} />
+          ) : current === 'orders' ? (
             <Orders canApprove={canManage} />
           ) : current === 'purchases' ? (
             <Purchases />
