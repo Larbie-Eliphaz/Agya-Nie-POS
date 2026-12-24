@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { flagNames } from './Debtors';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const label = (value) => value.replace(/_/g, ' ');
@@ -11,6 +12,7 @@ export function Orders({ canApprove, initial = {} }) {
   const [products, setProducts] = useState([]);
   const [items, setItems] = useState();
   const [customerId, setCustomerId] = useState('');
+  const [flags, setFlags] = useState({});
   const [invoice, setInvoice] = useState();
   const [query, setQuery] = useState(initial.query ?? '');
   const [busy, setBusy] = useState(false);
@@ -26,6 +28,7 @@ export function Orders({ canApprove, initial = {} }) {
     setInvoice(undefined);
     setMessage('');
     api('/customers').then(setCustomers, fail);
+    api('/debtors/flags').then(setFlags, fail);
     api('/products').then(setProducts, fail);
   }
 
@@ -98,6 +101,11 @@ export function Orders({ canApprove, initial = {} }) {
                 ))}
             </select>
             <small>Prices: {priceKey}</small>
+            {flags[customerId] && flags[customerId].days > 0 && (
+              <span className={`badge flag-${flags[customerId].flag}`}>
+                {flagNames[flags[customerId].flag]}: {flags[customerId].days} days overdue
+              </span>
+            )}
           </label>
           <label>
             Payment
