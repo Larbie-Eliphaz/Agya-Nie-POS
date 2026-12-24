@@ -17,7 +17,7 @@ const product = z.object({
   category: z.string().trim().min(1).max(40),
   reorderLevel: z.coerce.number().int().min(0),
   single: unit,
-  bulk: unit.nullable(),
+  bulk: unit.extend({ name: z.enum(['Pack', 'Crate']) }).nullable(),
 });
 
 export const products = Router();
@@ -75,7 +75,10 @@ async function save(req, res) {
         ['single', { ...p.single, bottles: 1 }],
         ['bulk', p.bulk],
       ]) {
-        if (!u) continue;
+        if (!u) {
+          await db.query('DELETE FROM product_units WHERE product_id = $1 AND kind = $2', [rows[0].id, kind]);
+          continue;
+        }
         await db.query(
           `INSERT INTO product_units (product_id, kind, name, bottles, retail_price, wholesale_price, deposit)
            VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (product_id, kind) DO UPDATE SET name=excluded.name,

@@ -20,7 +20,7 @@ const hints = {
   'single.retail': 'Price of one for walk-in customers (GH₵)',
   'single.wholesale': 'Price of one for wholesale customers (GH₵)',
   'single.deposit': 'Refundable for the empty; 0 if not returned',
-  'bulk.name': 'Crate or Pack',
+  'bulk.name': 'Choose one: this drink sells in packs or in crates',
   'bulk.retail': 'Price of the whole pack or crate, retail (GH₵)',
   'bulk.wholesale': 'Price of the whole pack or crate, wholesale (GH₵)',
   'bulk.deposit': 'Refundable for the crate and its bottles together',
@@ -142,7 +142,15 @@ export function Products({ canEdit, canSeeHistory }) {
             <input name="bulkBottles" type="number" min="2" defaultValue={units.bulk?.bottles} />
             <small>{hints.bulkBottles}</small>
           </label>
-          {unitFields.map(([key, label, type]) => (
+          <label>
+            Pack or crate
+            <select name="bulk.name" defaultValue={units.bulk?.name ?? 'Crate'}>
+              <option>Crate</option>
+              <option>Pack</option>
+            </select>
+            <small>{hints['bulk.name']}</small>
+          </label>
+          {unitFields.slice(1).map(([key, label, type]) => (
             <div key={key}>
               {input(
                 `bulk.${key}`,
