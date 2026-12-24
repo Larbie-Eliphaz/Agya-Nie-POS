@@ -260,3 +260,8 @@ label small {
 .panel label {
   align-content: start;
 }
+.panel > .line {
+  grid-column: 1 / -1;
+  align-items: end;
+  margin: 0;
+}
