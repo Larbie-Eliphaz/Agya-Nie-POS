@@ -10,6 +10,7 @@ import { payments } from './payments.js';
 import { deliveries } from './deliveries.js';
 import { summary } from './summary.js';
 import { debtors } from './debtors.js';
+import { accounts } from './accounts.js';
 import { customers, suppliers } from './partners.js';
 
 export const app = express();
@@ -31,6 +32,7 @@ app.use('/api/payments', payments);
 app.use('/api/deliveries', deliveries);
 app.use('/api/summary', summary);
 app.use('/api/debtors', debtors);
+app.use('/api/accounts', accounts);
 app.use('/api/customers', customers);
 app.use('/api/suppliers', suppliers);
 for (const role of roles) {
