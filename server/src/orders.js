@@ -189,7 +189,7 @@ orders.post('/:id/release', async (req, res) => {
   const { rows } = z.uuid().safeParse(req.params.id).success
     ? await pool.query(
         `WITH released AS (
-           UPDATE orders SET status = 'released' WHERE id = $1 AND status IN ('paid','credit_approved')
+           UPDATE orders SET status = 'released', released_at = now() WHERE id = $1 AND status IN ('paid','credit_approved')
            RETURNING id, branch_id, invoice_no)
          INSERT INTO stock_movements (product_id, branch_id, quantity, reason, note, user_id)
          SELECT i.product_id, r.branch_id, -(i.quantity * i.unit_bottles), 'sold', 'Invoice ' || r.invoice_no, $2
