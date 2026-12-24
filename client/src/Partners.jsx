@@ -38,7 +38,7 @@ const supplierFields = [
   ['address', 'Address', 'Office or warehouse'],
 ];
 
-export function Partners({ kind, role }) {
+export function Partners({ kind, role, initial = {} }) {
   const isAdmin = role === 'admin' || role === 'super_admin';
   const isCustomer = kind === 'customers';
   const fields = !isCustomer
@@ -48,8 +48,8 @@ export function Partners({ kind, role }) {
       : customerFields;
   const title = isCustomer ? 'Customers' : 'Suppliers';
   const [list, setList] = useState([]);
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState();
+  const [query, setQuery] = useState(initial.query ?? '');
+  const [selected, setSelected] = useState(initial.fresh ? {} : undefined);
   const [message, setMessage] = useState('');
 
   const load = useCallback(() => api(`/${kind}`).then(setList, (e) => setMessage(e.message)), [kind]);
