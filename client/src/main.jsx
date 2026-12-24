@@ -5,6 +5,7 @@ import { api } from './api';
 import { Users } from './Users';
 import { Products } from './Products';
 import { Partners } from './Partners';
+import { Purchases } from './Purchases';
 
 const dashboards = {
   super_admin: { title: 'Super admin', items: ['Whole business', 'Settings', 'Backups', 'Audit log'] },
@@ -86,7 +87,9 @@ function App() {
   const canSeeStock = canManage || user.role === 'accounts' || user.role === 'sales';
   const canSeeSuppliers = canManage || user.role === 'accounts';
   const current =
-    (page === 'customers' && canSeeStock) || (page === 'suppliers' && canSeeSuppliers)
+    (page === 'customers' && canSeeStock) ||
+    (page === 'suppliers' && canSeeSuppliers) ||
+    (page === 'purchases' && canSeeSuppliers)
       ? page
       : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
         ? page
@@ -104,6 +107,7 @@ function App() {
         {canSeeStock && nav('products', 'Products')}
         {canSeeStock && nav('customers', 'Customers')}
         {canSeeSuppliers && nav('suppliers', 'Suppliers')}
+        {canSeeSuppliers && nav('purchases', 'Purchases')}
         {canManage && nav('users', 'Users')}
         <small>Powered by Aenex Tech</small>
       </aside>
@@ -115,7 +119,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'customers' || current === 'suppliers' ? (
+          {current === 'purchases' ? (
+            <Purchases />
+          ) : current === 'customers' || current === 'suppliers' ? (
             <Partners key={current} kind={current} role={user.role} />
           ) : current === 'users' ? (
             <Users />
