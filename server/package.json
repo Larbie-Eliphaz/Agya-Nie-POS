@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node --watch --env-file=../.env src/index.js",
     "user:create": "node --env-file=../.env src/create-user.js",
-    "test": "node --env-file=../.env --test src/auth.test.js src/users.test.js src/products.test.js"
+    "test": "node --env-file=../.env --test src/*.test.js"
   },
   "dependencies": {
     "argon2": "^0.44.0",

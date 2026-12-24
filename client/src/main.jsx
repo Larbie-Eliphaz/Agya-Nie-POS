@@ -4,6 +4,7 @@ import './styles.css';
 import { api } from './api';
 import { Users } from './Users';
 import { Products } from './Products';
+import { Partners } from './Partners';
 
 const dashboards = {
   super_admin: { title: 'Super admin', items: ['Whole business', 'Settings', 'Backups', 'Audit log'] },
@@ -83,7 +84,13 @@ function App() {
   const dashboard = dashboards[user.role];
   const canManage = user.role === 'admin' || user.role === 'super_admin';
   const canSeeStock = canManage || user.role === 'accounts' || user.role === 'sales';
-  const current = (page === 'users' && canManage) || (page === 'products' && canSeeStock) ? page : 'home';
+  const canSeeSuppliers = canManage || user.role === 'accounts';
+  const current =
+    (page === 'customers' && canSeeStock) || (page === 'suppliers' && canSeeSuppliers)
+      ? page
+      : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
+        ? page
+        : 'home';
   const nav = (id, text) => (
     <button className={current === id ? 'active' : ''} onClick={() => setPage(id)}>
       {text}
@@ -95,6 +102,8 @@ function App() {
         <strong>Agya nie</strong>
         {nav('home', 'Dashboard')}
         {canSeeStock && nav('products', 'Products')}
+        {canSeeStock && nav('customers', 'Customers')}
+        {canSeeSuppliers && nav('suppliers', 'Suppliers')}
         {canManage && nav('users', 'Users')}
         <small>Powered by Aenex Tech</small>
       </aside>
@@ -106,7 +115,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'users' ? (
+          {current === 'customers' || current === 'suppliers' ? (
+            <Partners key={current} kind={current} role={user.role} />
+          ) : current === 'users' ? (
             <Users />
           ) : current === 'products' ? (
             <Products canEdit={canManage} canSeeHistory={canManage || user.role === 'accounts'} />
