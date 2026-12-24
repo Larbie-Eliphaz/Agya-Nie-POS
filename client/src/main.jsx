@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { api } from './api';
 import { Users } from './Users';
+import { Dashboard } from './Dashboard';
 import { Products } from './Products';
 import { Partners } from './Partners';
 import { Purchases } from './Purchases';
@@ -63,6 +64,11 @@ function PasswordForm({ change, onDone }) {
 function App() {
   const [user, setUser] = useState();
   const [page, setPage] = useState('home');
+  const [options, setOptions] = useState({});
+  const go = (next, opts = {}) => {
+    setOptions(opts);
+    setPage(next);
+  };
   const load = useCallback(() => void api('/auth/me').then(setUser, () => setUser(null)), []);
   const logout = useCallback(() => void api('/auth/logout', {}).finally(() => setUser(null)), []);
   useEffect(load, [load]);
@@ -103,7 +109,7 @@ function App() {
           ? page
           : 'home';
   const nav = (id, text) => (
-    <button className={current === id ? 'active' : ''} onClick={() => setPage(id)}>
+    <button className={current === id ? 'active' : ''} onClick={() => go(id)}>
       {text}
     </button>
   );
@@ -135,27 +141,17 @@ function App() {
           ) : current === 'payments' ? (
             <Payments role={user.role} />
           ) : current === 'orders' ? (
-            <Orders canApprove={canManage} />
+            <Orders canApprove={canManage} initial={options} />
           ) : current === 'purchases' ? (
             <Purchases />
           ) : current === 'customers' || current === 'suppliers' ? (
-            <Partners key={current} kind={current} role={user.role} />
+            <Partners key={current} kind={current} role={user.role} initial={options} />
           ) : current === 'users' ? (
             <Users />
           ) : current === 'products' ? (
             <Products canEdit={canManage} canSeeHistory={canManage || user.role === 'accounts'} />
           ) : (
-            <>
-              <h1>Welcome, {user.fullName}</h1>
-              <div className="tiles">
-                {dashboard.items.map((item) => (
-                  <div className="tile" key={item}>
-                    <h3>{item}</h3>
-                    <small>Coming soon</small>
-                  </div>
-                ))}
-              </div>
-            </>
+            <Dashboard user={user} go={go} />
           )}
         </main>
       </div>

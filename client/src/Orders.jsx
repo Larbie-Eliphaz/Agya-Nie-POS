@@ -5,14 +5,14 @@ const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const label = (value) => value.replace(/_/g, ' ');
 const blank = () => ({ key: crypto.randomUUID(), productId: '', kind: 'bulk', quantity: '' });
 
-export function Orders({ canApprove }) {
+export function Orders({ canApprove, initial = {} }) {
   const [list, setList] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
   const [items, setItems] = useState();
   const [customerId, setCustomerId] = useState('');
   const [invoice, setInvoice] = useState();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial.query ?? '');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -49,6 +49,11 @@ export function Orders({ canApprove }) {
     const body = { ...Object.fromEntries(new FormData(e.currentTarget)), customerId, items };
     void send('/orders', body, 'Order saved. Open it below to print the invoice.');
   }
+
+  // Opened from the dashboard's "New order" button.
+  useEffect(() => {
+    if (initial.fresh) start();
+  }, []);
 
   const customer = customers.find((c) => c.id === customerId);
   const priceKey = customer?.price_type === 'wholesale' ? 'wholesale' : 'retail';
