@@ -5,6 +5,7 @@ import { pool } from './db.js';
 import { users } from './users.js';
 import { products } from './products.js';
 import { purchases } from './purchases.js';
+import { orders } from './orders.js';
 import { customers, suppliers } from './partners.js';
 
 export const app = express();
@@ -21,6 +22,7 @@ app.use('/api/auth', auth);
 app.use('/api/users', users);
 app.use('/api/products', products);
 app.use('/api/purchases', purchases);
+app.use('/api/orders', orders);
 app.use('/api/customers', customers);
 app.use('/api/suppliers', suppliers);
 for (const role of roles) {

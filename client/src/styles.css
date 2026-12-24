@@ -265,3 +265,24 @@ label small {
   align-items: end;
   margin: 0;
 }
+.invoice {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+@media print {
+  aside,
+  header,
+  section > :not(.invoice),
+  .invoice .row {
+    display: none !important;
+  }
+  .layout {
+    display: block;
+  }
+  .invoice {
+    border: 0;
+  }
+}
