@@ -6,6 +6,7 @@ import { Users } from './Users';
 import { Products } from './Products';
 import { Partners } from './Partners';
 import { Purchases } from './Purchases';
+import { Orders } from './Orders';
 
 const dashboards = {
   super_admin: { title: 'Super admin', items: ['Whole business', 'Settings', 'Backups', 'Audit log'] },
@@ -89,7 +90,8 @@ function App() {
   const current =
     (page === 'customers' && canSeeStock) ||
     (page === 'suppliers' && canSeeSuppliers) ||
-    (page === 'purchases' && canSeeSuppliers)
+    (page === 'purchases' && canSeeSuppliers) ||
+    (page === 'orders' && canSeeStock)
       ? page
       : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
         ? page
@@ -104,6 +106,7 @@ function App() {
       <aside>
         <strong>Agya nie</strong>
         {nav('home', 'Dashboard')}
+        {canSeeStock && nav('orders', 'Orders')}
         {canSeeStock && nav('products', 'Products')}
         {canSeeStock && nav('customers', 'Customers')}
         {canSeeSuppliers && nav('suppliers', 'Suppliers')}
@@ -119,7 +122,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'purchases' ? (
+          {current === 'orders' ? (
+            <Orders canApprove={canManage} />
+          ) : current === 'purchases' ? (
             <Purchases />
           ) : current === 'customers' || current === 'suppliers' ? (
             <Partners key={current} kind={current} role={user.role} />
