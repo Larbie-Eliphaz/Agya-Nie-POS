@@ -53,7 +53,9 @@ orders.get('/', async (_req, res) => {
           'price', unit_price, 'deposit', unit_deposit) ORDER BY id)
         FROM order_items WHERE order_id = o.id), '[]') AS items
      FROM orders o LEFT JOIN users u ON u.id = o.created_by
-     WHERE o.branch_id = (SELECT branch_id FROM users WHERE id = $1) AND ($2 OR o.created_by = $1)
+     WHERE o.branch_id = (SELECT branch_id FROM users WHERE id = $1) AND ($2 OR o.created_by = $1
+       -- any attendant can hand over a paid order that a customer comes to collect
+       OR (o.fulfilment = 'pickup' AND (o.status IN ('paid','credit_approved') OR o.released_at::date = current_date)))
      ORDER BY o.invoice_no DESC LIMIT 200`,
     [user.id, user.role !== 'sales'],
   );
@@ -196,20 +198,19 @@ orders.post('/:id/cancel', async (req, res) => {
 orders.post('/:id/release', async (req, res) => {
   const { id: userId, role } = res.locals.user;
   // Admin releases deliveries; the sales person hands over what a customer collects.
-  const every = role === 'super_admin';
-  const deliveries = every || role === 'admin';
-  const pickups = every || role === 'sales';
+  const deliveries = ['admin', 'super_admin'].includes(role);
+  const pickups = ['sales', 'super_admin'].includes(role);
   const { rows } = z.uuid().safeParse(req.params.id).success
     ? await pool.query(
         `WITH released AS (
            UPDATE orders SET status = 'released', released_at = now() WHERE id = $1 AND status IN ('paid','credit_approved')
              AND branch_id = (SELECT branch_id FROM users WHERE id = $2)
-             AND (($3 AND fulfilment = 'delivery') OR ($4 AND fulfilment = 'pickup' AND ($5 OR created_by = $2)))
+             AND (($3 AND fulfilment = 'delivery') OR ($4 AND fulfilment = 'pickup'))
            RETURNING id, branch_id, invoice_no)
          INSERT INTO stock_movements (product_id, branch_id, quantity, reason, note, user_id)
          SELECT i.product_id, r.branch_id, -(i.quantity * i.unit_bottles), 'sold', 'Invoice ' || r.invoice_no, $2
          FROM released r JOIN order_items i ON i.order_id = r.id RETURNING id`,
-        [req.params.id, userId, deliveries, pickups, every],
+        [req.params.id, userId, deliveries, pickups],
       )
     : { rows: [] };
   if (!rows[0]) return void res.status(409).json({ error: 'This order cannot be released.' });
