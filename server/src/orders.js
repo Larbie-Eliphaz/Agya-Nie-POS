@@ -48,10 +48,10 @@ orders.get('/', async (_req, res) => {
     `SELECT o.id, 'INV-' || lpad(o.invoice_no::text, 6, '0') AS invoice, o.customer_name AS customer,
        o.payment_type AS "paymentType", o.fulfilment, o.delivery_address AS address, o.status,
        o.goods_total AS goods, o.deposit_total AS deposit, o.goods_total + o.deposit_total AS total,
-       coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = o.id AND y.status = 'confirmed'), 0) AS paid, o.due_date::text AS due, o.created_at AS at, u.full_name AS by,
-       (SELECT json_agg(json_build_object('description', description, 'quantity', quantity,
+       coalesce((SELECT sum(amount) FROM payments y WHERE y.order_id = o.id AND y.status = 'confirmed'), 0) AS paid, o.is_opening AS opening, o.due_date::text AS due, o.created_at AS at, u.full_name AS by,
+       coalesce((SELECT json_agg(json_build_object('description', description, 'quantity', quantity,
           'price', unit_price, 'deposit', unit_deposit) ORDER BY id)
-        FROM order_items WHERE order_id = o.id) AS items
+        FROM order_items WHERE order_id = o.id), '[]') AS items
      FROM orders o LEFT JOIN users u ON u.id = o.created_by
      WHERE o.branch_id = (SELECT branch_id FROM users WHERE id = $1) AND ($2 OR o.created_by = $1)
      ORDER BY o.invoice_no DESC LIMIT 200`,
@@ -174,7 +174,7 @@ orders.post('/:id/cancel', async (req, res) => {
   const user = res.locals.user;
   const { rowCount } = await pool.query(
     `UPDATE orders SET status = 'cancelled', cancel_reason = $2 WHERE id = $1
-     AND status IN ('pending_payment','awaiting_approval','credit_approved') AND ($3 OR created_by = $4)
+     AND (status IN ('pending_payment','awaiting_approval','credit_approved') OR is_opening) AND ($3 OR created_by = $4)
      AND NOT EXISTS (SELECT 1 FROM payments y WHERE y.order_id = orders.id AND y.status <> 'failed')`,
     [req.params.id, reason.data, isAdmin(user), user.id],
   );

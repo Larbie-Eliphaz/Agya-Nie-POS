@@ -69,6 +69,17 @@ export function Partners({ kind, role, initial = {} }) {
     }
   }
 
+  async function createLogin(e) {
+    e.preventDefault();
+    try {
+      await api(`/customers/${selected.id}/login`, Object.fromEntries(new FormData(e.currentTarget)));
+      setSelected(undefined);
+      setMessage('Login created.');
+    } catch (err) {
+      setMessage(err.message);
+    }
+  }
+
   const shown = list.filter((r) => `${r.name} ${r.phone}`.toLowerCase().includes(query.toLowerCase()));
   return (
     <section>
@@ -127,6 +138,23 @@ export function Partners({ kind, role, initial = {} }) {
             <button type="button" onClick={() => setSelected(undefined)}>
               Close
             </button>
+          </div>
+        </form>
+      )}
+      {isCustomer && isAdmin && selected?.id && (
+        <form className="panel" key={`login-${selected.id}`} onSubmit={createLogin}>
+          <h2>Customer login</h2>
+          <label>
+            Username
+            <input name="username" required pattern="[A-Za-z0-9._]{3,30}" />
+          </label>
+          <label>
+            Temporary password
+            <input name="password" type="password" required minLength={10} />
+            <small>They change it at first login</small>
+          </label>
+          <div className="row">
+            <button>Create login</button>
           </div>
         </form>
       )}

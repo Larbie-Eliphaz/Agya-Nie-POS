@@ -137,3 +137,26 @@ debtors.post('/:id/repay', requireRole('accounts'), async (req, res) => {
   await audit(req, userId, `debt_repayment:${req.params.id}:${p.amount}`);
   res.status(201).json({ ok: true });
 });
+
+// A debt carried over from before the system. Its due date sets its colour.
+debtors.post('/opening', requireRole('admin'), async (req, res) => {
+  const body = z
+    .object({
+      customerId: z.uuid(),
+      amount: z.coerce.number().positive().max(10_000_000).multipleOf(0.01),
+      due: z.iso.date(),
+    })
+    .safeParse(req.body);
+  if (!body.success) return void res.status(400).json({ error: 'Choose a customer, amount and due date.' });
+  const { customerId, amount, due } = body.data;
+  const { rows } = await pool.query(
+    `INSERT INTO orders (branch_id, customer_id, customer_name, payment_type, fulfilment, status, goods_total,
+       due_date, is_opening, created_by)
+     SELECT u.branch_id, c.id, c.name, 'credit', 'pickup', 'released', $3, $4, true, u.id
+     FROM customers c, users u WHERE c.id = $2 AND u.id = $1 RETURNING id`,
+    [res.locals.user.id, customerId, amount, due],
+  );
+  if (!rows[0]) return void res.status(404).json({ error: 'Customer not found.' });
+  await audit(req, res.locals.user.id, `opening_debt:${rows[0].id}:${amount}`);
+  res.status(201).json(rows[0]);
+});

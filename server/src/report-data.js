@@ -46,7 +46,7 @@ export const reports = {
     `SELECT to_char(o.created_at, 'YYYY-MM-DD'), ${inv}, o.customer_name, o.payment_type, o.status,
        o.goods_total::float8, o.deposit_total::float8, u.full_name
      FROM p, orders o LEFT JOIN users u ON u.id = o.created_by
-     WHERE o.branch_id = p.b AND o.status <> 'cancelled' AND ${during('o.created_at')} ORDER BY o.invoice_no`,
+     WHERE o.branch_id = p.b AND NOT o.is_opening AND o.status <> 'cancelled' AND ${during('o.created_at')} ORDER BY o.invoice_no`,
   ),
   payments: table(
     'Payments',
@@ -105,8 +105,8 @@ export const reports = {
       'Stock changes',
     ],
     `SELECT s.full_name, s.role,
-       (SELECT count(*) FROM orders o WHERE o.created_by = s.id AND o.status <> 'cancelled' AND ${during('o.created_at')})::int,
-       (SELECT coalesce(sum(goods_total), 0) FROM orders o WHERE o.created_by = s.id AND o.status <> 'cancelled'
+       (SELECT count(*) FROM orders o WHERE o.created_by = s.id AND NOT o.is_opening AND o.status <> 'cancelled' AND ${during('o.created_at')})::int,
+       (SELECT coalesce(sum(goods_total), 0) FROM orders o WHERE o.created_by = s.id AND NOT o.is_opening AND o.status <> 'cancelled'
          AND ${during('o.created_at')})::float8,
        (SELECT count(*) FROM payments y WHERE y.received_by = s.id AND y.status = 'confirmed' AND ${during('y.confirmed_at')})::int,
        (SELECT coalesce(sum(amount), 0) FROM payments y WHERE y.received_by = s.id AND y.status = 'confirmed'

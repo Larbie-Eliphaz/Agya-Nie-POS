@@ -31,8 +31,8 @@ summary.get('/', async (_req, res) => {
   const mine = money ? `o.branch_id = ${branch}` : 'o.created_by = $1';
   const paid = `coalesce((SELECT sum(amount) FROM payments p WHERE p.order_id = o.id AND p.status = 'confirmed'), 0)`;
   const [totals] = await rows(
-    `SELECT coalesce(sum(goods_total) FILTER (WHERE created_at::date = current_date), 0) AS sales,
-       count(*) FILTER (WHERE created_at::date = current_date)::int AS orders,
+    `SELECT coalesce(sum(goods_total) FILTER (WHERE created_at::date = current_date AND NOT is_opening), 0) AS sales,
+       count(*) FILTER (WHERE created_at::date = current_date AND NOT is_opening)::int AS orders,
        coalesce(sum(goods_total + deposit_total - ${paid}) FILTER (WHERE payment_type = 'credit'), 0) AS owed,
        count(*) FILTER (WHERE due_date < current_date AND goods_total + deposit_total > ${paid})::int AS overdue
      FROM orders o WHERE ${mine} AND status <> 'cancelled'`,
@@ -55,7 +55,7 @@ summary.get('/', async (_req, res) => {
   const chart = await rows(
     `SELECT to_char(d, 'DD Mon') AS day,
        coalesce((SELECT sum(goods_total + deposit_total) FROM orders
-         WHERE branch_id = ${branch} AND status <> 'cancelled' AND created_at::date = d::date), 0)::float AS sales,
+         WHERE branch_id = ${branch} AND status <> 'cancelled' AND NOT is_opening AND created_at::date = d::date), 0)::float AS sales,
        coalesce((SELECT sum(p.amount) FROM payments p JOIN orders o ON o.id = p.order_id
          WHERE o.branch_id = ${branch} AND p.status = 'confirmed' AND p.confirmed_at::date = d::date), 0)::float AS received
      FROM generate_series(current_date - 6, current_date, interval '1 day') d ORDER BY d`,
