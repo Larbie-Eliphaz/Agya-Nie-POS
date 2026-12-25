@@ -14,6 +14,7 @@ import { accounts } from './accounts.js';
 import { reportRoutes } from './reports.js';
 import { portal } from './portal.js';
 import { returnRoutes } from './returns.js';
+import { backups } from './backup-routes.js';
 import { customers, suppliers } from './partners.js';
 
 export const app = express();
@@ -39,6 +40,7 @@ app.use('/api/accounts', accounts);
 app.use('/api/reports', reportRoutes);
 app.use('/api/portal', portal);
 app.use('/api/returns', returnRoutes);
+app.use('/api/backups', backups);
 app.use('/api/customers', customers);
 app.use('/api/suppliers', suppliers);
 for (const role of roles) {

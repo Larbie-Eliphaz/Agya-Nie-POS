@@ -16,7 +16,9 @@
     "build": "npm run build -w client",
     "format": "prettier --write .",
     "user:create": "npm run user:create -w server",
-    "test": "npm test -w server"
+    "test": "npm test -w server",
+    "backup": "node --env-file=.env server/src/backup-cli.js backup",
+    "restore": "node --env-file=.env server/src/backup-cli.js restore"
   },
   "dependencies": {
     "node-pg-migrate": "^9.0.1",

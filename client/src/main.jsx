@@ -8,6 +8,7 @@ import { Debtors } from './Debtors';
 import { Accounts } from './Accounts';
 import { Reports } from './Reports';
 import { Returns } from './Returns';
+import { Backups } from './Backups';
 import { Products } from './Products';
 import { Partners } from './Partners';
 import { Purchases } from './Purchases';
@@ -102,6 +103,7 @@ function App() {
   const canDeliver = canManage || user.role === 'distributor';
   const current =
     (page === 'reports' && user.role !== 'customer') ||
+    (page === 'backups' && user.role === 'super_admin') ||
     (page === 'returns' && canSeeSuppliers) ||
     (page === 'accounts' && canSeeSuppliers) ||
     (page === 'debtors' && canSeeSuppliers) ||
@@ -138,6 +140,7 @@ function App() {
         {canSeeSuppliers && nav('suppliers', 'Suppliers')}
         {canSeeSuppliers && nav('purchases', 'Purchases')}
         {canManage && nav('users', 'Users')}
+        {user.role === 'super_admin' && nav('backups', 'Backups')}
         <small>Powered by Aenex Tech</small>
       </aside>
       <div className="content">
@@ -148,7 +151,9 @@ function App() {
           <button onClick={logout}>Log out</button>
         </header>
         <main>
-          {current === 'returns' ? (
+          {current === 'backups' ? (
+            <Backups />
+          ) : current === 'returns' ? (
             <Returns role={user.role} />
           ) : current === 'reports' ? (
             <Reports role={user.role} />
