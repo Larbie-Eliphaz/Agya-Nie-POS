@@ -15,9 +15,18 @@ export function Portal({ name }) {
       <div className="invoice">
         <h1>{name}</h1>
         {error && <p role="alert">{error}</p>}
-        <p>
-          You owe: <strong>{cedis(owed)}</strong>
-        </p>
+        <div className="tiles">
+          {[
+            ['You owe', cedis(owed)],
+            ['Orders', data.orders.length],
+            ['Receipts', data.payments.length],
+          ].map(([text, value]) => (
+            <div className="tile" key={text}>
+              <small>{text}</small>
+              <strong className="figure">{value}</strong>
+            </div>
+          ))}
+        </div>
         <h3>Orders</h3>
         <div className="scroll">
           <table>

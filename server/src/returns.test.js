@@ -59,6 +59,10 @@ test('lost bottles are kept from the deposit, and drink returns need approval', 
      VALUES ($1,$2,'x',24,2,160,34,1) RETURNING id`,
     [orderId, productId],
   );
+  // The screen's "still holding" figures come from this list.
+  const list = await (await fetch(`${base}/returns`, { headers: { cookie: clerk } })).json();
+  const held = list.orders.find((o) => o.id === orderId).items[0];
+  assert.deepEqual([held.bottles, held.crates], [48, 2]);
   const send = (kind, line, extra = {}) =>
     call('/returns', { orderId, kind, refundTo: 'cash', lines: [{ itemId, ...line }], ...extra }, clerk);
 

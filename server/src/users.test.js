@@ -38,5 +38,5 @@ test('an admin manages staff but not admins', async () => {
   const { id } = await created.json();
   assert.equal((await call(`/users/${rows[0].id}/deactivate`, {}, cookie)).status, 403);
   assert.equal((await call(`/users/${id}/deactivate`, {}, cookie)).status, 200);
-  assert.equal((await call('/auth/login', { username: person.username, password })).status, 401);
+  assert.equal((await call('/auth/login', { username: person.username, password })).status, 403); // deactivated
 });

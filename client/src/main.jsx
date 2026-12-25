@@ -4,6 +4,8 @@ import './styles.css';
 import { api } from './api';
 import { Users } from './Users';
 import { Dashboard } from './Dashboard';
+import { Shell } from './Shell';
+import { Login } from './Login';
 import { Debtors } from './Debtors';
 import { Accounts } from './Accounts';
 import { Reports } from './Reports';
@@ -24,48 +26,6 @@ const dashboards = {
   distributor: { title: 'Deliveries', items: ['Pending', 'Completed'] },
   customer: { title: 'My account', items: ['Orders', 'Receipts', 'Balance'] },
 };
-
-function PasswordForm({ change, onDone }) {
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await api(change ? '/auth/password' : '/auth/login', Object.fromEntries(new FormData(e.currentTarget)));
-      announceLogin();
-      onDone();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="login">
-      <form className="card" onSubmit={submit}>
-        <h1>{change ? 'Choose a new password' : 'Agya nie POS'}</h1>
-        <label>
-          {change ? 'Current password' : 'Username'}
-          <input
-            name={change ? 'current' : 'username'}
-            type={change ? 'password' : 'text'}
-            required
-            autoFocus
-          />
-        </label>
-        <label>
-          {change ? 'New password (10 or more characters)' : 'Password'}
-          <input name={change ? 'next' : 'password'} type="password" required minLength={change ? 10 : 1} />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>{change ? 'Save password' : 'Log in'}</button>
-        <small>Powered by Aenex Tech</small>
-      </form>
-    </div>
-  );
-}
 
 // All tabs in a browser share one login. When it changes, the other tabs reload to match.
 const announceLogin = () => {
@@ -94,6 +54,10 @@ function App() {
       }),
     [],
   );
+  const signedIn = () => {
+    announceLogin();
+    load();
+  };
   useEffect(load, [load]);
 
   useEffect(() => {
@@ -112,8 +76,8 @@ function App() {
   }, [user, logout]);
 
   if (user === undefined) return <p>Loading…</p>;
-  if (!user) return <PasswordForm key="login" change={false} onDone={load} />;
-  if (user.mustChangePassword) return <PasswordForm key="change" change onDone={load} />;
+  if (!user) return <Login key="login" change={false} onDone={signedIn} />;
+  if (user.mustChangePassword) return <Login key="change" change onDone={signedIn} />;
   const dashboard = dashboards[user.role];
   const canManage = user.role === 'admin' || user.role === 'super_admin';
   const canSeeStock = canManage || user.role === 'accounts' || user.role === 'sales';
@@ -136,69 +100,52 @@ function App() {
         : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
           ? page
           : 'home';
-  const nav = (id, text) => (
-    <button className={current === id ? 'active' : ''} onClick={() => go(id)}>
-      {text}
-    </button>
-  );
+  const items = [
+    ['home', 'Dashboard', true],
+    ['orders', 'Orders', canSeeStock],
+    ['payments', 'Payments', canSeeSuppliers],
+    ['returns', 'Returns', canSeeSuppliers],
+    ['debtors', 'Debtors', canSeeSuppliers],
+    ['accounts', 'Accounts', canSeeSuppliers],
+    ['reports', 'Reports', user.role !== 'customer'],
+    ['deliveries', 'Deliveries', canDeliver],
+    ['products', 'Products', canSeeStock],
+    ['customers', 'Customers', canSeeStock],
+    ['suppliers', 'Suppliers', canSeeSuppliers],
+    ['purchases', 'Purchases', canSeeSuppliers],
+    ['users', 'Users', canManage],
+    ['backups', 'Backups', user.role === 'super_admin'],
+  ].filter(([, , allowed]) => allowed);
   return (
-    <div className="layout">
-      <aside>
-        <strong>Agya nie</strong>
-        {nav('home', 'Dashboard')}
-        {canSeeStock && nav('orders', 'Orders')}
-        {canSeeSuppliers && nav('payments', 'Payments')}
-        {canSeeSuppliers && nav('returns', 'Returns')}
-        {canSeeSuppliers && nav('debtors', 'Debtors')}
-        {canSeeSuppliers && nav('accounts', 'Accounts')}
-        {user.role !== 'customer' && nav('reports', 'Reports')}
-        {canDeliver && nav('deliveries', 'Deliveries')}
-        {canSeeStock && nav('products', 'Products')}
-        {canSeeStock && nav('customers', 'Customers')}
-        {canSeeSuppliers && nav('suppliers', 'Suppliers')}
-        {canSeeSuppliers && nav('purchases', 'Purchases')}
-        {canManage && nav('users', 'Users')}
-        {user.role === 'super_admin' && nav('backups', 'Backups')}
-        <small>Powered by Aenex Tech</small>
-      </aside>
-      <div className="content">
-        <header>
-          <span>
-            {user.fullName} <span className="muted">({dashboard.title})</span>
-          </span>
-          <button onClick={logout}>Log out</button>
-        </header>
-        <main>
-          {current === 'backups' ? (
-            <Backups />
-          ) : current === 'returns' ? (
-            <Returns role={user.role} />
-          ) : current === 'reports' ? (
-            <Reports role={user.role} />
-          ) : current === 'accounts' ? (
-            <Accounts role={user.role} />
-          ) : current === 'debtors' ? (
-            <Debtors role={user.role} />
-          ) : current === 'deliveries' ? (
-            <Deliveries canAssign={canManage} />
-          ) : current === 'payments' ? (
-            <Payments role={user.role} />
-          ) : current === 'orders' ? (
-            <Orders canApprove={canManage} role={user.role} initial={options} />
-          ) : current === 'purchases' ? (
-            <Purchases />
-          ) : current === 'customers' || current === 'suppliers' ? (
-            <Partners key={current} kind={current} role={user.role} initial={options} />
-          ) : current === 'users' ? (
-            <Users />
-          ) : current === 'products' ? (
-            <Products canEdit={canManage} canSeeHistory={canManage || user.role === 'accounts'} />
-          ) : (
-            <Dashboard user={user} go={go} />
-          )}
-        </main>
-      </div>
-    </div>
+    <Shell user={user} role={dashboard.title} items={items} current={current} go={go} onLogout={logout}>
+      {current === 'backups' ? (
+        <Backups />
+      ) : current === 'returns' ? (
+        <Returns role={user.role} />
+      ) : current === 'reports' ? (
+        <Reports role={user.role} />
+      ) : current === 'accounts' ? (
+        <Accounts role={user.role} />
+      ) : current === 'debtors' ? (
+        <Debtors role={user.role} />
+      ) : current === 'deliveries' ? (
+        <Deliveries canAssign={canManage} />
+      ) : current === 'payments' ? (
+        <Payments role={user.role} />
+      ) : current === 'orders' ? (
+        <Orders canApprove={canManage} role={user.role} initial={options} />
+      ) : current === 'purchases' ? (
+        <Purchases />
+      ) : current === 'customers' || current === 'suppliers' ? (
+        <Partners key={current} kind={current} role={user.role} initial={options} />
+      ) : current === 'users' ? (
+        <Users />
+      ) : current === 'products' ? (
+        <Products canEdit={canManage} canSeeHistory={canManage || user.role === 'accounts'} />
+      ) : (
+        <Dashboard user={user} go={go} />
+      )}
+    </Shell>
   );
 }
 
