@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm } from './ui';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const label = (value) => value.replace(/_/g, ' ');
@@ -11,7 +12,6 @@ export function Returns({ role }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
 
   const load = useCallback(() => api('/returns').then(setData, (e) => setMessage(e.message)), []);
   useEffect(() => void load(), [load]);
@@ -36,7 +36,7 @@ export function Returns({ role }) {
     }
   }
 
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
     const keys = ['units', 'bottlesBack', 'bottlesLost', 'cratesBack', 'cratesLost'];
@@ -44,7 +44,7 @@ export function Returns({ role }) {
       itemId: i.id,
       ...Object.fromEntries(keys.map((k) => [k, Number(f[`${i.id}.${k}`] || 0)])),
     }));
-    if (confirm('Record this return?'))
+    if (await confirm('Record this return?'))
       void send('/returns', {
         orderId: open.id,
         kind: open.kind,
@@ -68,7 +68,6 @@ export function Returns({ role }) {
   return (
     <section>
       <h1>Returns and empties</h1>
-      {message && <p role="status">{message}</p>}
       {open && (
         <form className="panel" key={open.id + open.kind} onSubmit={save}>
           <h2>
@@ -202,7 +201,9 @@ export function Returns({ role }) {
                       <button
                         key={d}
                         disabled={busy}
-                        onClick={() => confirm(`${d} this return?`) && send(`/returns/${r.id}/${d}`, {})}
+                        onClick={async () =>
+                          (await confirm(`${d} this return?`)) && send(`/returns/${r.id}/${d}`, {})
+                        }
                       >
                         {d === 'approve' ? 'Approve' : 'Reject'}
                       </button>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm, prompt } from './ui';
 
 const label = (value) => value.replace(/[_-]/g, ' ');
 
@@ -8,7 +9,6 @@ export function Users() {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState();
   const [history, setHistory] = useState([]);
-  const [message, setMessage] = useState('');
 
   const load = useCallback(
     () => api(`/users?q=${encodeURIComponent(query)}`).then(setData, (e) => setMessage(e.message)),
@@ -41,14 +41,14 @@ export function Users() {
     else void send(`/users/${selected.id}/profile`, body, 'Changes saved.');
   }
 
-  function act(action) {
+  async function act(action) {
     const person = selected;
     let body = {};
     if (action === 'reset-password') {
-      const password = prompt(`Temporary password for ${person.fullName} (10+ characters)`);
+      const password = await prompt(`Temporary password for ${person.fullName} (10+ characters)`, 'password');
       if (!password) return;
       body = { password };
-    } else if (!confirm(`${label(action)} ${person.fullName}?`)) return;
+    } else if (!(await confirm(`${label(action)} ${person.fullName}?`))) return;
     void send(`/users/${person.id}/${action}`, body, 'Done.');
   }
 
@@ -67,7 +67,6 @@ export function Users() {
           Add user
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
       {selected && data && (
         <form className="panel" key={person?.id ?? 'new'} onSubmit={save}>
           <h2>{person ? `${person.fullName} (${person.username})` : 'New user'}</h2>

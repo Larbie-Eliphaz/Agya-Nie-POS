@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm, prompt, alert } from './ui';
 import { flagNames } from './Debtors';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
@@ -16,15 +17,14 @@ export function Orders({ canApprove, role, initial = {} }) {
   const [invoice, setInvoice] = useState();
   const [query, setQuery] = useState(initial.query ?? '');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
 
   const fail = useCallback((e) => setMessage(e.message), []);
-  const load = useCallback(() => api('/orders').then(setList, fail), [fail]);
+  const load = useCallback((options) => api('/orders', undefined, options).then(setList, fail), [fail]);
   const [newId, setNewId] = useState();
   // Refreshes every 10 seconds, so the attendant sees when accounts has been paid.
   useEffect(() => {
     load();
-    const timer = setInterval(load, 10_000);
+    const timer = setInterval(() => load({ quiet: true }), 10_000);
     return () => clearInterval(timer);
   }, [load]);
   useEffect(() => {
@@ -64,6 +64,7 @@ export function Orders({ canApprove, role, initial = {} }) {
 
   function save(e) {
     e.preventDefault();
+    if (shortages.length) return void alert(`This order cannot be made. ${shortages.join(' ')}`);
     const body = { ...Object.fromEntries(new FormData(e.currentTarget)), customerId, items };
     void send('/orders', body, 'Order saved. Print the invoice for the customer.');
   }
@@ -72,6 +73,18 @@ export function Orders({ canApprove, role, initial = {} }) {
   useEffect(() => {
     if (initial.fresh) start();
   }, []);
+
+  // Bottles asked for, per product, against what is free to sell. The server checks again.
+  const shortages = products.flatMap((product) => {
+    const asked = (items ?? [])
+      .filter((r) => r.productId === product.id)
+      .reduce((sum, r) => sum + Number(r.quantity) * (product.units[r.kind]?.bottles ?? 0), 0);
+    return asked > product.available
+      ? [
+          `${product.name} ${product.size}: you asked for ${asked} bottles but only ${Math.max(product.available, 0)} are available.`,
+        ]
+      : [];
+  });
 
   const customer = customers.find((c) => c.id === customerId);
   const priceKey = customer?.price_type === 'wholesale' ? 'wholesale' : 'retail';
@@ -98,7 +111,6 @@ export function Orders({ canApprove, role, initial = {} }) {
           New order
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
 
       {items && (
         <form className="panel" onSubmit={save}>
@@ -159,7 +171,7 @@ export function Orders({ canApprove, role, initial = {} }) {
                   </option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} {p.size} ({p.stock} bottles)
+                      {p.name} {p.size} ({p.available} bottles available)
                     </option>
                   ))}
                 </select>
@@ -192,6 +204,11 @@ export function Orders({ canApprove, role, initial = {} }) {
                 </button>
               )}
             </div>
+          ))}
+          {shortages.map((text) => (
+            <p className="warning" key={text}>
+              Not enough stock. {text}
+            </p>
           ))}
           <div className="row">
             <button type="button" onClick={() => setItems([...items, blank()])}>
@@ -266,8 +283,8 @@ export function Orders({ canApprove, role, initial = {} }) {
                 (invoice.fulfilment === 'delivery' ? role === 'admin' : role === 'sales')) && (
                 <button
                   disabled={busy}
-                  onClick={() =>
-                    confirm('Have the goods been handed over?') &&
+                  onClick={async () =>
+                    (await confirm('Have the goods been handed over?')) &&
                     send(`/orders/${invoice.id}/release`, {}, 'Goods released and stock updated.')
                   }
                 >
@@ -277,8 +294,8 @@ export function Orders({ canApprove, role, initial = {} }) {
             {canApprove && invoice.status === 'awaiting_approval' && (
               <button
                 disabled={busy}
-                onClick={() =>
-                  confirm('Approve this credit order?') &&
+                onClick={async () =>
+                  (await confirm('Approve this credit order?')) &&
                   send(`/orders/${invoice.id}/approve`, {}, 'Credit approved.')
                 }
               >
@@ -289,8 +306,8 @@ export function Orders({ canApprove, role, initial = {} }) {
               (invoice.opening && canApprove && invoice.status !== 'cancelled')) && (
               <button
                 disabled={busy}
-                onClick={() => {
-                  const reason = prompt('Why is this order being cancelled?');
+                onClick={async () => {
+                  const reason = await prompt('Why is this order being cancelled?');
                   if (reason) void send(`/orders/${invoice.id}/cancel`, { reason }, 'Order cancelled.');
                 }}
               >

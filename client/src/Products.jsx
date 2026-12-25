@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm } from './ui';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const status = (p) => (p.stock === 0 ? 'Out' : p.stock <= p.reorderLevel ? 'Low' : 'OK');
@@ -31,7 +32,6 @@ export function Products({ canEdit, canSeeHistory }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState();
   const [history, setHistory] = useState([]);
-  const [message, setMessage] = useState('');
 
   const fail = useCallback((e) => setMessage(e.message), []);
   const load = useCallback(() => api('/products').then(setList, fail), [fail]);
@@ -73,12 +73,12 @@ export function Products({ canEdit, canSeeHistory }) {
     void send(selected.id ? `/products/${selected.id}` : '/products', body, 'Product saved.');
   }
 
-  function moveStock(e) {
+  async function moveStock(e) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
     const perBulk = selected.units.bulk?.bottles ?? 0;
     const quantity = Number(f.packs || 0) * perBulk + Number(f.loose || 0);
-    if (!confirm(`Record "${f.reason}" of ${quantity} bottles?`)) return;
+    if (!(await confirm(`Record "${f.reason}" of ${quantity} bottles?`))) return;
     const body = { reason: f.reason, quantity, expiryDate: f.expiryDate, note: f.note };
     void send(`/products/${selected.id}/stock`, body, 'Stock updated.');
   }
@@ -116,7 +116,6 @@ export function Products({ canEdit, canSeeHistory }) {
           </button>
         )}
       </div>
-      {message && <p role="status">{message}</p>}
 
       {selected && canEdit && (
         <form className="panel" key={selected.id ?? 'new'} onSubmit={save}>

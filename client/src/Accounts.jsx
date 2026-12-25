@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm, prompt } from './ui';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const names = ['Cash till', 'Mobile money', 'Paystack', 'Bank'];
@@ -11,7 +12,6 @@ export function Accounts({ role }) {
   const [data, setData] = useState({ balances: [], entries: [], counts: [] });
   const [kind, setKind] = useState(role === 'admin' ? 'opening' : 'expense');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
 
   const load = useCallback(() => api('/accounts').then(setData, (e) => setMessage(e.message)), []);
   useEffect(() => void load(), [load]);
@@ -30,16 +30,16 @@ export function Accounts({ role }) {
     }
   }
 
-  const submit = (path, question, done) => (e) => {
+  const submit = (path, question, done) => async (e) => {
+    const form = e.currentTarget;
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.currentTarget));
-    if (confirm(question)) void send(path, body, done, e.currentTarget);
+    if (await confirm(question)) void send(path, body, done, form);
   };
 
   return (
     <section>
       <h1>Accounts</h1>
-      {message && <p role="status">{message}</p>}
       <div className="tiles">
         {data.balances.map(([name, balance]) => (
           <div className="tile" key={name}>
@@ -140,8 +140,9 @@ export function Accounts({ role }) {
                       <button
                         key={d}
                         disabled={busy}
-                        onClick={() =>
-                          confirm(`${d} this count?`) && send(`/accounts/counts/${c.id}/${d}`, {}, 'Saved.')
+                        onClick={async () =>
+                          (await confirm(`${d} this count?`)) &&
+                          send(`/accounts/counts/${c.id}/${d}`, {}, 'Saved.')
                         }
                       >
                         {d === 'approve' ? 'Approve' : 'Reject'}
@@ -182,8 +183,8 @@ export function Accounts({ role }) {
                   {isAdmin && !x.voided && (
                     <button
                       disabled={busy}
-                      onClick={() => {
-                        const reason = prompt('Why is this entry being voided?');
+                      onClick={async () => {
+                        const reason = await prompt('Why is this entry being voided?');
                         if (reason) void send(`/accounts/entries/${x.id}/void`, { reason }, 'Entry voided.');
                       }}
                     >

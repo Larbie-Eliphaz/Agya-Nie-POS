@@ -30,6 +30,11 @@ products.get('/', requireRole('admin', 'accounts', 'sales'), async (_req, res) =
     `SELECT p.id, p.name, p.size, p.category, p.reorder_level AS "reorderLevel",
        coalesce((SELECT sum(quantity) FROM stock_movements m
                  WHERE m.product_id = p.id AND m.branch_id = ${branchOf}), 0)::int AS stock,
+       (coalesce((SELECT sum(quantity) FROM stock_movements m
+                  WHERE m.product_id = p.id AND m.branch_id = ${branchOf}), 0)
+        - coalesce((SELECT sum(i.quantity * i.unit_bottles) FROM order_items i JOIN orders o ON o.id = i.order_id
+                    WHERE i.product_id = p.id AND o.branch_id = ${branchOf}
+                      AND o.status NOT IN ('released','delivered','cancelled')), 0))::int AS available,
        (SELECT json_object_agg(kind, json_build_object('name', name, 'bottles', bottles,
           'retail', retail_price, 'wholesale', wholesale_price, 'deposit', deposit))
         FROM product_units u WHERE u.product_id = p.id) AS units

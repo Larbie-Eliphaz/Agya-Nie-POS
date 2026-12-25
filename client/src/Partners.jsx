@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage } from './ui';
 
 // [column, label, hint, input type or options]
 const customerFields = [
@@ -50,7 +51,6 @@ export function Partners({ kind, role, initial = {} }) {
   const [list, setList] = useState([]);
   const [query, setQuery] = useState(initial.query ?? '');
   const [selected, setSelected] = useState(initial.fresh ? {} : undefined);
-  const [message, setMessage] = useState('');
 
   const load = useCallback(() => api(`/${kind}`).then(setList, (e) => setMessage(e.message)), [kind]);
   useEffect(() => void load(), [load]);
@@ -95,7 +95,6 @@ export function Partners({ kind, role, initial = {} }) {
           Add
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
       {selected && (
         <form className="panel" key={selected.id ?? 'new'} onSubmit={save}>
           <h2>{selected.id ? selected.name : `New ${kind.slice(0, -1)}`}</h2>
