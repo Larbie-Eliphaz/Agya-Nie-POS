@@ -34,6 +34,7 @@ function PasswordForm({ change, onDone }) {
     setError('');
     try {
       await api(change ? '/auth/password' : '/auth/login', Object.fromEntries(new FormData(e.currentTarget)));
+      announceLogin();
       onDone();
     } catch (err) {
       setError(err.message);
@@ -66,6 +67,16 @@ function PasswordForm({ change, onDone }) {
   );
 }
 
+// All tabs in a browser share one login. When it changes, the other tabs reload to match.
+const announceLogin = () => {
+  try {
+    localStorage.setItem('agyanie-session', String(Date.now()));
+  } catch {
+    /* storage unavailable: the tab keeps working */
+  }
+};
+addEventListener('storage', (e) => e.key === 'agyanie-session' && location.reload());
+
 function App() {
   const [user, setUser] = useState();
   const [page, setPage] = useState('home');
@@ -75,7 +86,14 @@ function App() {
     setPage(next);
   };
   const load = useCallback(() => void api('/auth/me').then(setUser, () => setUser(null)), []);
-  const logout = useCallback(() => void api('/auth/logout', {}).finally(() => setUser(null)), []);
+  const logout = useCallback(
+    () =>
+      void api('/auth/logout', {}).finally(() => {
+        announceLogin();
+        setUser(null);
+      }),
+    [],
+  );
   useEffect(load, [load]);
 
   useEffect(() => {

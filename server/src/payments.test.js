@@ -70,7 +70,7 @@ test('goods leave only after confirmed payment', async () => {
   const orderId = await one(
     `INSERT INTO orders (branch_id, customer_name, payment_type, fulfilment, status, goods_total, created_by)
      VALUES ((SELECT id FROM branches LIMIT 1),$1,'cash','pickup','pending_payment',30,
-       (SELECT id FROM users WHERE username = $1 || 'sales')) RETURNING id`,
+       (SELECT id FROM users WHERE username = $1 || 'accounts')) RETURNING id`,
   );
   await owner.query(
     `INSERT INTO order_items (order_id, product_id, description, unit_bottles, quantity, unit_price, unit_deposit)
@@ -93,6 +93,9 @@ test('goods leave only after confirmed payment', async () => {
   assert.equal(checked.status, 'confirmed');
   // An admin releases deliveries only, not goods a customer collects.
   assert.equal((await call(`/orders/${orderId}/release`, {}, admin)).status, 409);
+  // The sales desk sees and releases a paid pickup that someone else created.
+  const desk = await (await call('/orders', undefined, sales)).json();
+  assert.ok(desk.some((o) => o.id === orderId));
   assert.equal((await release()).status, 200);
   assert.equal((await release()).status, 409);
   const { rows } = await owner.query(

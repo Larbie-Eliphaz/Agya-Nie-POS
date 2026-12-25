@@ -276,6 +276,13 @@ export function Orders({ canApprove, role, initial = {} }) {
               <strong>Please take this invoice to Accounts to pay.</strong>
             </p>
           )}
+          {['paid', 'credit_approved'].includes(invoice.status) && (
+            <p className="warning">
+              {invoice.fulfilment === 'delivery'
+                ? 'Ready: an admin releases delivery orders.'
+                : 'Ready: a sales person releases this order at the sales desk.'}
+            </p>
+          )}
           <div className="row">
             <button onClick={() => print()}>Print or save as PDF</button>
             {['paid', 'credit_approved'].includes(invoice.status) &&
