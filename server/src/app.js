@@ -57,8 +57,26 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+// Turns technical faults into words staff can act on. Details stay in the server's terminal.
+const problems = {
+  ECONNREFUSED: [503, 'The database is not running. Tell the administrator.'],
+  '28P01': [503, 'The database password is wrong. Tell the administrator.'],
+  '42P01': [500, 'The database needs updating (run the migrations).'],
+  42703: [500, 'The database needs updating (run the migrations).'],
+  42501: [500, 'The system lacks permission in the database. Tell the administrator.'],
+  23505: [409, 'This has already been recorded.'],
+  23503: [409, 'This is linked to a record that no longer exists.'],
+  23514: [400, 'One of the values is not allowed. Check what you entered.'],
+  22003: [400, 'A number is too large.'],
+};
 const onError = (err, _req, res, _next) => {
   console.error(err);
-  res.status(err.status ?? 500).json({ error: 'Something went wrong. Try again.' });
+  if (err.type === 'entity.parse.failed')
+    return void res.status(400).json({ error: 'The request was not understood.' });
+  const [status, error] = problems[err.code] ?? [
+    500,
+    'Something went wrong on the server. Try again, and tell the administrator if it continues.',
+  ];
+  res.status(status).json({ error });
 };
 app.use(onError);

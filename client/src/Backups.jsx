@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage } from './ui';
 
 const places = [
   ['local', 'This computer'],
@@ -11,7 +12,6 @@ const old = (at) => !at || Date.now() - Date.parse(at) > 24 * 3_600_000;
 export function Backups() {
   const [state, setState] = useState({});
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   useEffect(() => void api('/backups').then(setState, (e) => setMessage(e.message)), []);
 
   async function run() {
@@ -35,7 +35,6 @@ export function Backups() {
           Back up now
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
       <div className="tiles">
         {places.map(([key, name]) => (
           <div className="tile" key={key}>

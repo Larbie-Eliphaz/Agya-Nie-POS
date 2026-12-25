@@ -115,19 +115,26 @@ orders.post('/', async (req, res) => {
         if (!added.rowCount) throw new Refused('One product or unit no longer exists.');
       }
       // Stock promised to unreleased orders cannot be sold twice.
+      const branch = '(SELECT branch_id FROM orders WHERE id = $2)';
       const short = await db.query(
-        `SELECT p.name FROM products p WHERE p.id = ANY($1) AND
-           coalesce((SELECT sum(quantity) FROM stock_movements m
-             WHERE m.product_id = p.id AND m.branch_id = o.branch_id), 0)
-           < (SELECT sum(i.quantity * i.unit_bottles) FROM order_items i JOIN orders x ON x.id = i.order_id
-             WHERE i.product_id = p.id AND x.branch_id = o.branch_id
-               AND x.status NOT IN ('released','delivered','cancelled'))`.replace(
-          'FROM products p WHERE',
-          'FROM products p, orders o WHERE o.id = $2 AND',
-        ),
+        `SELECT * FROM (
+           SELECT concat(p.name, ' ', p.size) AS name,
+             coalesce((SELECT sum(quantity) FROM stock_movements m
+               WHERE m.product_id = p.id AND m.branch_id = ${branch}), 0)
+             - coalesce((SELECT sum(i.quantity * i.unit_bottles) FROM order_items i JOIN orders x ON x.id = i.order_id
+               WHERE i.product_id = p.id AND x.branch_id = ${branch} AND x.id <> $2
+                 AND x.status NOT IN ('released','delivered','cancelled')), 0) AS available,
+             (SELECT sum(quantity * unit_bottles) FROM order_items WHERE order_id = $2 AND product_id = p.id) AS requested
+           FROM products p WHERE p.id = ANY($1)) t
+         WHERE requested > available LIMIT 1`,
         [ids, orderId],
       );
-      if (short.rows[0]) throw new Refused(`Not enough stock of ${short.rows[0].name}.`);
+      if (short.rows[0]) {
+        const { name, requested, available } = short.rows[0];
+        throw new Refused(
+          `This order cannot be made. ${name}: you asked for ${requested} bottles but only ${Math.max(available, 0)} are available.`,
+        );
+      }
       await db.query(
         `UPDATE orders SET goods_total = t.goods, deposit_total = t.deposit
          FROM (SELECT sum(quantity * unit_price) AS goods, sum(quantity * unit_deposit) AS deposit

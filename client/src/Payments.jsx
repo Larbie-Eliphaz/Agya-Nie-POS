@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { api } from './api';
+import { notify as setMessage, confirm } from './ui';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const label = (value) => value.replace(/_/g, ' ');
@@ -14,7 +15,6 @@ export function Payments({ role }) {
   const [qr, setQr] = useState();
   const [receipt, setReceipt] = useState();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
 
   const fail = useCallback((e) => setMessage(e.message), []);
   const load = useCallback(() => {
@@ -41,7 +41,7 @@ export function Payments({ role }) {
   useEffect(() => {
     if (!qr) return;
     const timer = setInterval(() => {
-      api(`/payments/${qr.id}/check`, {}).then((result) => {
+      api(`/payments/${qr.id}/check`, {}, { quiet: true }).then((result) => {
         if (result.status !== 'confirmed') return;
         setNewId(qr.id);
         setQr(undefined);
@@ -69,10 +69,10 @@ export function Payments({ role }) {
     }
   }
 
-  function pay(e) {
+  async function pay(e) {
     e.preventDefault();
     const body = { ...Object.fromEntries(new FormData(e.currentTarget)), orderId: order.id };
-    if (confirm(`Record ${cedis(body.amount)} by ${label(body.method)}?`)) void act('/payments', body);
+    if (await confirm(`Record ${cedis(body.amount)} by ${label(body.method)}?`)) void act('/payments', body);
   }
 
   const owing = orders.filter(
@@ -81,7 +81,6 @@ export function Payments({ role }) {
   return (
     <section>
       <h1>Payments</h1>
-      {message && <p role="status">{message}</p>}
       {qr && (
         <div className="invoice">
           <h2>Scan to pay</h2>
@@ -249,8 +248,8 @@ export function Payments({ role }) {
                   {canApprove && p.status === 'awaiting_approval' && (
                     <button
                       disabled={busy}
-                      onClick={() =>
-                        confirm(`Is ${cedis(p.amount)} (${p.reference}) in the shop account?`) &&
+                      onClick={async () =>
+                        (await confirm(`Is ${cedis(p.amount)} (${p.reference}) in the shop account?`)) &&
                         act(`/payments/${p.id}/approve`)
                       }
                     >
@@ -260,7 +259,9 @@ export function Payments({ role }) {
                   {canReceive && ['pending', 'awaiting_approval'].includes(p.status) && (
                     <button
                       disabled={busy}
-                      onClick={() => confirm('Cancel this payment entry?') && act(`/payments/${p.id}/cancel`)}
+                      onClick={async () =>
+                        (await confirm('Cancel this payment entry?')) && act(`/payments/${p.id}/cancel`)
+                      }
                     >
                       Cancel
                     </button>

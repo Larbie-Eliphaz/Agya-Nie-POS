@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm } from './ui';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 export const flagNames = {
@@ -22,7 +23,6 @@ export function Debtors({ role }) {
   const [data, setData] = useState({ debtors: [] });
   const [selected, setSelected] = useState();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   const isAdmin = role === 'admin' || role === 'super_admin';
   const [customers, setCustomers] = useState([]);
   useEffect(
@@ -37,7 +37,7 @@ export function Debtors({ role }) {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.currentTarget));
     const what = path.endsWith('/repay') ? 'a repayment' : 'an earlier debt';
-    if (body.amount && !confirm(`Record ${what} of ${cedis(body.amount)}?`)) return;
+    if (body.amount && !(await confirm(`Record ${what} of ${cedis(body.amount)}?`))) return;
     setBusy(true);
     try {
       await api(path, body);
@@ -58,7 +58,6 @@ export function Debtors({ role }) {
       <p>
         Total owed by customers: <strong>{cedis(total)}</strong>
       </p>
-      {message && <p role="status">{message}</p>}
       {isAdmin && (
         <form className="panel" onSubmit={(e) => send(e, '/debtors/opening', 'Earlier debt added.')}>
           <h2>Add a debt from before this system</h2>

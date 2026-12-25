@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage } from './ui';
 
 export function Deliveries({ canAssign }) {
   const [list, setList] = useState([]);
   const [waiting, setWaiting] = useState({ orders: [], distributors: [] });
   const [selected, setSelected] = useState();
   const [note, setNote] = useState();
-  const [message, setMessage] = useState('');
 
   const fail = useCallback((e) => setMessage(e.message), []);
   const load = useCallback(() => {
@@ -42,7 +42,6 @@ export function Deliveries({ canAssign }) {
   return (
     <section>
       <h1>Deliveries</h1>
-      {message && <p role="status">{message}</p>}
       {canAssign &&
         waiting.orders.map((o) => (
           <form className="row" key={o.id} onSubmit={(e) => assign(e, o.id)}>

@@ -66,7 +66,9 @@ test('orders reserve stock, use server prices and hold excess credit', async () 
   assert.equal(saved.total, '54.00'); // 6 x (8 wholesale + 1 deposit)
   assert.equal(saved.status, 'awaiting_approval'); // over the limit of 20
   assert.equal((await call(`/orders/${id}/approve`, {}, cookie)).status, 403);
-  assert.equal((await place(5, 'cash')).status, 400); // only 4 unreserved
+  const refused = await place(5, 'cash');
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error, /asked for 5 bottles but only 4/); // 6 are reserved
   await call(`/orders/${id}/cancel`, { reason: 'changed mind' }, cookie);
   assert.equal((await place(5, 'cash')).status, 201);
 });

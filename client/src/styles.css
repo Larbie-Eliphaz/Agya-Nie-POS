@@ -355,3 +355,79 @@ label small {
   width: 100%;
   max-width: 40rem;
 }
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  background: #ffffff99;
+  font-weight: 600;
+}
+.gear {
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--green);
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dialog {
+  border: 0;
+  border-radius: 12px;
+  border-top: 6px solid var(--amber);
+  padding: 1.5rem;
+  width: min(26rem, 92vw);
+  box-shadow: 0 10px 40px #0006;
+}
+.dialog::backdrop {
+  background: #0f2a1c80;
+}
+.dialog input {
+  width: 100%;
+}
+.dialog .row {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+.toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(32rem, 92vw);
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: #dff2e6;
+  border: 1px solid #14603f;
+  box-shadow: 0 6px 24px #0003;
+}
+.toast.error {
+  background: #fdecea;
+  border-color: #a1261b;
+  color: #7f1b13;
+}
+.warning {
+  grid-column: 1 / -1;
+  background: #fdf0d3;
+  color: #6b4700;
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  margin: 0;
+}
+@media print {
+  .loader,
+  .toast {
+    display: none;
+  }
+}

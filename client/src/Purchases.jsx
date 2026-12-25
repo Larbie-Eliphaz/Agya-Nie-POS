@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { notify as setMessage, confirm } from './ui';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const blank = () => ({
@@ -17,7 +18,6 @@ export function Purchases() {
   const [products, setProducts] = useState([]);
   const [items, setItems] = useState();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
 
   const load = useCallback(() => api('/purchases').then(setList, (e) => setMessage(e.message)), []);
   useEffect(() => {
@@ -33,7 +33,7 @@ export function Purchases() {
   async function save(e) {
     e.preventDefault();
     const body = { ...Object.fromEntries(new FormData(e.currentTarget)), items };
-    if (!confirm(`Record this purchase of GH₵ ${total.toFixed(2)} as paid?`)) return;
+    if (!(await confirm(`Record this purchase of GH₵ ${total.toFixed(2)} as paid?`))) return;
     setBusy(true);
     try {
       await api('/purchases', body);
@@ -61,7 +61,6 @@ export function Purchases() {
           New purchase
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
       {items && (
         <form className="panel" onSubmit={save}>
           <h2>Goods received</h2>
