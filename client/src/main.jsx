@@ -4,6 +4,7 @@ import './styles.css';
 import { api } from './api';
 import { Users } from './Users';
 import { Dashboard } from './Dashboard';
+import { Shell } from './Shell';
 import { Debtors } from './Debtors';
 import { Accounts } from './Accounts';
 import { Reports } from './Reports';
@@ -136,69 +137,52 @@ function App() {
         : (page === 'users' && canManage) || (page === 'products' && canSeeStock)
           ? page
           : 'home';
-  const nav = (id, text) => (
-    <button className={current === id ? 'active' : ''} onClick={() => go(id)}>
-      {text}
-    </button>
-  );
+  const items = [
+    ['home', 'Dashboard', true],
+    ['orders', 'Orders', canSeeStock],
+    ['payments', 'Payments', canSeeSuppliers],
+    ['returns', 'Returns', canSeeSuppliers],
+    ['debtors', 'Debtors', canSeeSuppliers],
+    ['accounts', 'Accounts', canSeeSuppliers],
+    ['reports', 'Reports', user.role !== 'customer'],
+    ['deliveries', 'Deliveries', canDeliver],
+    ['products', 'Products', canSeeStock],
+    ['customers', 'Customers', canSeeStock],
+    ['suppliers', 'Suppliers', canSeeSuppliers],
+    ['purchases', 'Purchases', canSeeSuppliers],
+    ['users', 'Users', canManage],
+    ['backups', 'Backups', user.role === 'super_admin'],
+  ].filter(([, , allowed]) => allowed);
   return (
-    <div className="layout">
-      <aside>
-        <strong>Agya nie</strong>
-        {nav('home', 'Dashboard')}
-        {canSeeStock && nav('orders', 'Orders')}
-        {canSeeSuppliers && nav('payments', 'Payments')}
-        {canSeeSuppliers && nav('returns', 'Returns')}
-        {canSeeSuppliers && nav('debtors', 'Debtors')}
-        {canSeeSuppliers && nav('accounts', 'Accounts')}
-        {user.role !== 'customer' && nav('reports', 'Reports')}
-        {canDeliver && nav('deliveries', 'Deliveries')}
-        {canSeeStock && nav('products', 'Products')}
-        {canSeeStock && nav('customers', 'Customers')}
-        {canSeeSuppliers && nav('suppliers', 'Suppliers')}
-        {canSeeSuppliers && nav('purchases', 'Purchases')}
-        {canManage && nav('users', 'Users')}
-        {user.role === 'super_admin' && nav('backups', 'Backups')}
-        <small>Powered by Aenex Tech</small>
-      </aside>
-      <div className="content">
-        <header>
-          <span>
-            {user.fullName} <span className="muted">({dashboard.title})</span>
-          </span>
-          <button onClick={logout}>Log out</button>
-        </header>
-        <main>
-          {current === 'backups' ? (
-            <Backups />
-          ) : current === 'returns' ? (
-            <Returns role={user.role} />
-          ) : current === 'reports' ? (
-            <Reports role={user.role} />
-          ) : current === 'accounts' ? (
-            <Accounts role={user.role} />
-          ) : current === 'debtors' ? (
-            <Debtors role={user.role} />
-          ) : current === 'deliveries' ? (
-            <Deliveries canAssign={canManage} />
-          ) : current === 'payments' ? (
-            <Payments role={user.role} />
-          ) : current === 'orders' ? (
-            <Orders canApprove={canManage} role={user.role} initial={options} />
-          ) : current === 'purchases' ? (
-            <Purchases />
-          ) : current === 'customers' || current === 'suppliers' ? (
-            <Partners key={current} kind={current} role={user.role} initial={options} />
-          ) : current === 'users' ? (
-            <Users />
-          ) : current === 'products' ? (
-            <Products canEdit={canManage} canSeeHistory={canManage || user.role === 'accounts'} />
-          ) : (
-            <Dashboard user={user} go={go} />
-          )}
-        </main>
-      </div>
-    </div>
+    <Shell user={user} role={dashboard.title} items={items} current={current} go={go} onLogout={logout}>
+      {current === 'backups' ? (
+        <Backups />
+      ) : current === 'returns' ? (
+        <Returns role={user.role} />
+      ) : current === 'reports' ? (
+        <Reports role={user.role} />
+      ) : current === 'accounts' ? (
+        <Accounts role={user.role} />
+      ) : current === 'debtors' ? (
+        <Debtors role={user.role} />
+      ) : current === 'deliveries' ? (
+        <Deliveries canAssign={canManage} />
+      ) : current === 'payments' ? (
+        <Payments role={user.role} />
+      ) : current === 'orders' ? (
+        <Orders canApprove={canManage} role={user.role} initial={options} />
+      ) : current === 'purchases' ? (
+        <Purchases />
+      ) : current === 'customers' || current === 'suppliers' ? (
+        <Partners key={current} kind={current} role={user.role} initial={options} />
+      ) : current === 'users' ? (
+        <Users />
+      ) : current === 'products' ? (
+        <Products canEdit={canManage} canSeeHistory={canManage || user.role === 'accounts'} />
+      ) : (
+        <Dashboard user={user} go={go} />
+      )}
+    </Shell>
   );
 }
 
