@@ -85,7 +85,7 @@ function App() {
   const canDeliver = canManage || user.role === 'distributor';
   const current =
     (page === 'reports' && user.role !== 'customer') ||
-    (page === 'backups' && user.role === 'super_admin') ||
+    (page === 'backups' && canManage) ||
     (page === 'returns' && canSeeSuppliers) ||
     (page === 'accounts' && canSeeSuppliers) ||
     (page === 'debtors' && canSeeSuppliers) ||
@@ -114,7 +114,7 @@ function App() {
     ['suppliers', 'Suppliers', canSeeSuppliers],
     ['purchases', 'Purchases', canSeeSuppliers],
     ['users', 'Users', canManage],
-    ['backups', 'Backups', user.role === 'super_admin'],
+    ['backups', 'Backups', canManage],
   ].filter(([, , allowed]) => allowed);
   return (
     <Shell user={user} role={dashboard.title} items={items} current={current} go={go} onLogout={logout}>
