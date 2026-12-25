@@ -95,6 +95,16 @@ auth.post('/login', limiter, async (req, res) => {
 
 auth.get('/me', requireAuth, (_req, res) => void res.json(res.locals.user));
 
+// Read-only details of the signed-in person. Changes are made by an admin under Users.
+auth.get('/profile', requireAuth, async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT u.username, u.phone, u.address, u.employed_on::text AS "employedOn", b.name AS branch
+     FROM users u JOIN branches b ON b.id = u.branch_id WHERE u.id = $1`,
+    [res.locals.user.id],
+  );
+  res.json(rows[0]);
+});
+
 auth.post('/logout', requireAuth, async (req, res) => {
   await pool.query('DELETE FROM sessions WHERE token_hash = $1', [sha(token(req))]);
   await audit(req, res.locals.user.id, 'logout');

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { ToDo } from './ToDo';
 import { Portal } from './Portal';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
@@ -115,7 +116,8 @@ export function Dashboard({ user, go }) {
   };
   return (
     <section>
-      <h1>Hi {user.fullName}</h1>
+      <h1>Hi {user.fullName.split(' ')[0]}</h1>
+      <p className="muted">{new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}</p>
       {error && <p role="alert">{error}</p>}
       {canSearch && (
         <div className="searches">
@@ -159,6 +161,7 @@ export function Dashboard({ user, go }) {
         ))}
       </div>
       <div className="boards">
+        <ToDo role={role} go={go} />
         {data?.chart && <Chart days={data.chart} />}
         {data?.recent && <Recent title="Recent invoices" rows={data.recent} />}
         {data?.payments && <Recent title="Recent payments" rows={data.payments} />}
