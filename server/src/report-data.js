@@ -35,8 +35,22 @@ async function profit(args) {
          WHERE NOT EXISTS (SELECT 1 FROM cost c WHERE c.product_id = i.product_id))::int AS uncosted`,
     args,
   );
-  const gross = r.sales - r.cogs;
-  return { ...r, gross, net: gross - r.losses - r.expenses + r.cash };
+  // Returns: drinks taken back reduce sales; restocked ones also give back their cost.
+  const [back] = await run(
+    `, done AS (SELECT r.* FROM returns r JOIN orders o ON o.id = r.order_id, p
+         WHERE o.branch_id = p.b AND r.status = 'approved' AND ${during('r.approved_at')})
+     SELECT coalesce(sum(goods_value), 0)::float8 AS goods, coalesce(sum(fee), 0)::float8 AS fees,
+       (SELECT coalesce(sum(l.units * i.unit_bottles * coalesce(c.c, 0)), 0) FROM done d
+         JOIN return_lines l ON l.return_id = d.id JOIN order_items i ON i.id = l.order_item_id
+         LEFT JOIN cost c ON c.product_id = i.product_id WHERE d.reason = 'wrong_product')::float8 AS cost
+     FROM done`,
+    args,
+  );
+  r.returns = back.goods;
+  r.fees = back.fees;
+  r.cogs -= back.cost;
+  const gross = r.sales - r.returns - r.cogs;
+  return { ...r, gross, net: gross + r.fees - r.losses - r.expenses + r.cash };
 }
 
 export const reports = {
@@ -54,7 +68,7 @@ export const reports = {
     `SELECT to_char(y.confirmed_at, 'YYYY-MM-DD HH24:MI'), 'RCT-' || lpad(y.receipt_no::text, 6, '0'), ${inv},
        y.payer_name, initcap(replace(y.method, '_', ' ')), y.account, y.amount::float8, u.full_name
      FROM p, payments y JOIN orders o ON o.id = y.order_id LEFT JOIN users u ON u.id = y.received_by
-     WHERE o.branch_id = p.b AND y.status = 'confirmed' AND ${during('y.confirmed_at')} ORDER BY y.confirmed_at`,
+     WHERE o.branch_id = p.b AND y.status = 'confirmed' AND y.method <> 'credit_note' AND ${during('y.confirmed_at')} ORDER BY y.confirmed_at`,
   ),
   stock: table(
     'Stock',
@@ -108,8 +122,8 @@ export const reports = {
        (SELECT count(*) FROM orders o WHERE o.created_by = s.id AND NOT o.is_opening AND o.status <> 'cancelled' AND ${during('o.created_at')})::int,
        (SELECT coalesce(sum(goods_total), 0) FROM orders o WHERE o.created_by = s.id AND NOT o.is_opening AND o.status <> 'cancelled'
          AND ${during('o.created_at')})::float8,
-       (SELECT count(*) FROM payments y WHERE y.received_by = s.id AND y.status = 'confirmed' AND ${during('y.confirmed_at')})::int,
-       (SELECT coalesce(sum(amount), 0) FROM payments y WHERE y.received_by = s.id AND y.status = 'confirmed'
+       (SELECT count(*) FROM payments y WHERE y.received_by = s.id AND y.method <> 'credit_note' AND y.status = 'confirmed' AND ${during('y.confirmed_at')})::int,
+       (SELECT coalesce(sum(amount), 0) FROM payments y WHERE y.received_by = s.id AND y.method <> 'credit_note' AND y.status = 'confirmed'
          AND ${during('y.confirmed_at')})::float8,
        (SELECT count(*) FROM deliveries d WHERE d.distributor_id = s.id AND d.status = 'delivered' AND ${during('d.completed_at')})::int,
        (SELECT count(*) FROM deliveries d WHERE d.distributor_id = s.id AND d.status = 'failed' AND ${during('d.completed_at')})::int,
@@ -127,6 +141,8 @@ export const reports = {
       const r = await profit(args);
       return [
         ['Sales', r.sales],
+        ['Sales returns', -r.returns],
+        ['Deposits kept for lost empties', r.fees],
         ['Cost of goods sold', -r.cogs],
         ['Gross profit', r.gross],
         ['Stock losses', -r.losses],

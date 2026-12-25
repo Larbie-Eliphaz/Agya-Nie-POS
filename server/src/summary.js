@@ -57,7 +57,7 @@ summary.get('/', async (_req, res) => {
        coalesce((SELECT sum(goods_total + deposit_total) FROM orders
          WHERE branch_id = ${branch} AND status <> 'cancelled' AND NOT is_opening AND created_at::date = d::date), 0)::float AS sales,
        coalesce((SELECT sum(p.amount) FROM payments p JOIN orders o ON o.id = p.order_id
-         WHERE o.branch_id = ${branch} AND p.status = 'confirmed' AND p.confirmed_at::date = d::date), 0)::float AS received
+         WHERE o.branch_id = ${branch} AND p.status = 'confirmed' AND p.method <> 'credit_note' AND p.confirmed_at::date = d::date), 0)::float AS received
      FROM generate_series(current_date - 6, current_date, interval '1 day') d ORDER BY d`,
   );
   const payments = await rows(

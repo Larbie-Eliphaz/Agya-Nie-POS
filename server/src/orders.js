@@ -104,8 +104,10 @@ orders.post('/', async (req, res) => {
       const price = customer.price_type === 'wholesale' ? 'wholesale_price' : 'retail_price';
       for (const item of o.items) {
         const added = await db.query(
-          `INSERT INTO order_items (order_id, product_id, description, unit_bottles, quantity, unit_price, unit_deposit)
-           SELECT $1, p.id, concat(p.name, ' ', p.size, ' (', u.name, ')'), u.bottles, $4, u.${price}, u.deposit
+          `INSERT INTO order_items (order_id, product_id, description, unit_bottles, quantity, unit_price, unit_deposit, bottle_deposit)
+           SELECT $1, p.id, concat(p.name, ' ', p.size, ' (', u.name, ')'), u.bottles, $4, u.${price}, u.deposit,
+             coalesce((SELECT least(s.deposit, trunc(u.deposit / u.bottles, 2)) FROM product_units s
+               WHERE s.product_id = p.id AND s.kind = 'single'), 0)
            FROM products p JOIN product_units u ON u.product_id = p.id
            WHERE p.id = $2 AND u.kind = $3 AND p.is_active`,
           [orderId, item.productId, item.kind, item.quantity],
