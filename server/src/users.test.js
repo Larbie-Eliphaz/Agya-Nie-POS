@@ -40,3 +40,16 @@ test('an admin manages staff but not admins', async () => {
   assert.equal((await call(`/users/${id}/deactivate`, {}, cookie)).status, 200);
   assert.equal((await call('/auth/login', { username: person.username, password })).status, 403); // deactivated
 });
+
+test('only admins reach backups', async () => {
+  const { backups } = await import('./backup-routes.js');
+  const guard = backups.stack[1].handle;
+  const status = (role) => {
+    let code = 200;
+    const res = { locals: { user: { role } }, status: (c) => ((code = c), { json: () => {} }) };
+    guard({}, res, () => {});
+    return code;
+  };
+  assert.equal(status('admin'), 200);
+  assert.equal(status('accounts'), 403);
+});
