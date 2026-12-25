@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { Portal } from './Portal';
 
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const shortcuts = [
@@ -106,7 +107,7 @@ export function Dashboard({ user, go }) {
     if (role !== 'customer') api('/summary').then(setData, (e) => setError(e.message));
   }, [role]);
 
-  if (role === 'customer') return <h1>Welcome, {user.fullName}. Your account page is coming soon.</h1>;
+  if (role === 'customer') return <Portal name={user.fullName} />;
   const canSearch = ['admin', 'accounts', 'sales'].includes(role);
   const search = (page) => (e) => {
     e.preventDefault();

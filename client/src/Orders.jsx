@@ -263,7 +263,8 @@ export function Orders({ canApprove, initial = {} }) {
                 Approve credit
               </button>
             )}
-            {['pending_payment', 'awaiting_approval', 'credit_approved'].includes(invoice.status) && (
+            {(['pending_payment', 'awaiting_approval', 'credit_approved'].includes(invoice.status) ||
+              (invoice.opening && canApprove && invoice.status !== 'cancelled')) && (
               <button
                 disabled={busy}
                 onClick={() => {

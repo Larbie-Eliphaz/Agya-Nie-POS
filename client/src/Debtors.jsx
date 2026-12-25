@@ -23,6 +23,12 @@ export function Debtors({ role }) {
   const [selected, setSelected] = useState();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const isAdmin = role === 'admin' || role === 'super_admin';
+  const [customers, setCustomers] = useState([]);
+  useEffect(
+    () => void (isAdmin && api('/customers').then(setCustomers, (e) => setMessage(e.message))),
+    [isAdmin],
+  );
 
   const load = useCallback(() => api('/debtors').then(setData, (e) => setMessage(e.message)), []);
   useEffect(() => void load(), [load]);
@@ -30,7 +36,8 @@ export function Debtors({ role }) {
   async function send(e, path, done) {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.currentTarget));
-    if (body.amount && !confirm(`Record a repayment of ${cedis(body.amount)}?`)) return;
+    const what = path.endsWith('/repay') ? 'a repayment' : 'an earlier debt';
+    if (body.amount && !confirm(`Record ${what} of ${cedis(body.amount)}?`)) return;
     setBusy(true);
     try {
       await api(path, body);
@@ -52,6 +59,36 @@ export function Debtors({ role }) {
         Total owed by customers: <strong>{cedis(total)}</strong>
       </p>
       {message && <p role="status">{message}</p>}
+      {isAdmin && (
+        <form className="panel" onSubmit={(e) => send(e, '/debtors/opening', 'Earlier debt added.')}>
+          <h2>Add a debt from before this system</h2>
+          <label>
+            Customer
+            <select name="customerId" required defaultValue="">
+              <option value="" disabled>
+                Choose
+              </option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.phone})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Amount still owed (GH₵)
+            <input name="amount" type="number" min="0.01" step="0.01" required />
+          </label>
+          <label>
+            Date it was due
+            <input name="due" type="date" required />
+            <small>Sets the colour flag</small>
+          </label>
+          <div className="row">
+            <button disabled={busy}>Add debt</button>
+          </div>
+        </form>
+      )}
       {selected && (
         <div className="invoice">
           <h2>Agya nie: customer statement</h2>

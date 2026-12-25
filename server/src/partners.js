@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import argon2 from 'argon2';
 import { z } from 'zod';
 import { audit, requireAuth, requireRole } from './auth.js';
 import { pool } from './db.js';
@@ -72,4 +73,29 @@ export const suppliers = records('suppliers', {
   read: ['admin', 'accounts'],
   write: ['admin', 'accounts'],
   schemaFor: () => supplier,
+});
+
+customers.post('/:id/login', requireRole('admin'), async (req, res) => {
+  const body = z
+    .object({
+      username: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .regex(/^[a-z0-9._]{3,30}$/),
+      password: z.string().min(10).max(128),
+    })
+    .safeParse(req.body);
+  if (!body.success || !z.uuid().safeParse(req.params.id).success)
+    return void res.status(400).json({ error: 'Enter a username and a password of 10 or more characters.' });
+  const { rows } = await pool.query(
+    `INSERT INTO users (username, full_name, role, password_hash, branch_id, customer_id)
+     SELECT $2, c.name, 'customer', $3, u.branch_id, c.id FROM customers c, users u WHERE c.id = $4 AND u.id = $1
+     ON CONFLICT DO NOTHING RETURNING id`,
+    [res.locals.user.id, body.data.username, await argon2.hash(body.data.password), req.params.id],
+  );
+  if (!rows[0])
+    return void res.status(409).json({ error: 'The username is taken, or this customer has a login.' });
+  await audit(req, res.locals.user.id, 'user_created', rows[0].id);
+  res.status(201).json(rows[0]);
 });
