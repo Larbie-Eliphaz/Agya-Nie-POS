@@ -5,6 +5,7 @@ import { api } from './api';
 import { Users } from './Users';
 import { Dashboard } from './Dashboard';
 import { Shell } from './Shell';
+import { Login } from './Login';
 import { Debtors } from './Debtors';
 import { Accounts } from './Accounts';
 import { Reports } from './Reports';
@@ -25,48 +26,6 @@ const dashboards = {
   distributor: { title: 'Deliveries', items: ['Pending', 'Completed'] },
   customer: { title: 'My account', items: ['Orders', 'Receipts', 'Balance'] },
 };
-
-function PasswordForm({ change, onDone }) {
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await api(change ? '/auth/password' : '/auth/login', Object.fromEntries(new FormData(e.currentTarget)));
-      announceLogin();
-      onDone();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="login">
-      <form className="card" onSubmit={submit}>
-        <h1>{change ? 'Choose a new password' : 'Agya nie POS'}</h1>
-        <label>
-          {change ? 'Current password' : 'Username'}
-          <input
-            name={change ? 'current' : 'username'}
-            type={change ? 'password' : 'text'}
-            required
-            autoFocus
-          />
-        </label>
-        <label>
-          {change ? 'New password (10 or more characters)' : 'Password'}
-          <input name={change ? 'next' : 'password'} type="password" required minLength={change ? 10 : 1} />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>{change ? 'Save password' : 'Log in'}</button>
-        <small>Powered by Aenex Tech</small>
-      </form>
-    </div>
-  );
-}
 
 // All tabs in a browser share one login. When it changes, the other tabs reload to match.
 const announceLogin = () => {
@@ -95,6 +54,10 @@ function App() {
       }),
     [],
   );
+  const signedIn = () => {
+    announceLogin();
+    load();
+  };
   useEffect(load, [load]);
 
   useEffect(() => {
@@ -113,8 +76,8 @@ function App() {
   }, [user, logout]);
 
   if (user === undefined) return <p>Loading…</p>;
-  if (!user) return <PasswordForm key="login" change={false} onDone={load} />;
-  if (user.mustChangePassword) return <PasswordForm key="change" change onDone={load} />;
+  if (!user) return <Login key="login" change={false} onDone={signedIn} />;
+  if (user.mustChangePassword) return <Login key="change" change onDone={signedIn} />;
   const dashboard = dashboards[user.role];
   const canManage = user.role === 'admin' || user.role === 'super_admin';
   const canSeeStock = canManage || user.role === 'accounts' || user.role === 'sales';

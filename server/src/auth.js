@@ -15,8 +15,8 @@ const cookie = {
   path: '/',
 };
 const sha = (value) => createHash('sha256').update(value).digest('hex');
-const token = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
 const dummyHash = await argon2.hash(randomBytes(16).toString('hex'));
+const token = (req) => /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1];
 export const audit = (req, userId, action, targetId = null) =>
   pool.query('INSERT INTO audit_logs (user_id, action, ip, target_id) VALUES ($1,$2,$3,$4)', [
     userId,
@@ -27,10 +27,10 @@ export const audit = (req, userId, action, targetId = null) =>
 
 async function startSession(res, userId) {
   const value = randomBytes(32).toString('hex');
-  await pool.query("INSERT INTO sessions VALUES ($1,$2,now(),now() + interval '12 hours')", [
-    sha(value),
-    userId,
-  ]);
+  await pool.query(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '12 hours')",
+    [sha(value), userId],
+  );
   res.cookie('sid', value, cookie);
 }
 
@@ -67,9 +67,7 @@ const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 20, skipSuccessfulRequ
 
 auth.post('/login', limiter, async (req, res) => {
   const body = z.object({ username: z.string().max(30), password: z.string().max(128) }).safeParse(req.body);
-  const fail = () =>
-    res.status(401).json({ error: 'Login failed. After 5 wrong attempts, wait 15 minutes.' });
-  if (!body.success) return void fail();
+  if (!body.success) return void res.status(400).json({ error: 'Enter your username and password.' });
   const { rows } = await pool.query(
     `SELECT id, password_hash, is_active, coalesce(locked_until > now(), false) AS locked
      FROM users WHERE username = $1`,
@@ -78,14 +76,22 @@ auth.post('/login', limiter, async (req, res) => {
   const user = rows[0];
   const valid = await argon2.verify(user?.password_hash ?? dummyHash, body.data.password);
   if (!user || !user.is_active || user.locked || !valid) {
-    if (user && !user.locked)
+    if (user && !user.locked && !valid)
       await pool.query(
         `UPDATE users SET failed_attempts = CASE WHEN failed_attempts >= 4 THEN 0 ELSE failed_attempts + 1 END,
          locked_until = CASE WHEN failed_attempts >= 4 THEN now() + interval '15 minutes' END WHERE id = $1`,
         [user.id],
       );
     await audit(req, user?.id ?? null, 'login_failed');
-    return void fail();
+    // Only someone who already knows the password learns that the account is switched off.
+    if (user && valid && !user.locked && !user.is_active)
+      return void res
+        .status(403)
+        .json({ error: 'This account is deactivated. Ask an admin to activate it.' });
+    // One message for every other case, so strangers cannot find out which usernames exist.
+    return void res.status(401).json({
+      error: 'Wrong username or password. Check both and try again. After 5 wrong attempts, wait 15 minutes.',
+    });
   }
   await pool.query('UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = $1', [user.id]);
   await startSession(res, user.id);
@@ -94,6 +100,18 @@ auth.post('/login', limiter, async (req, res) => {
 });
 
 auth.get('/me', requireAuth, (_req, res) => void res.json(res.locals.user));
+
+auth.get('/history', requireAuth, async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT h.id::int, h.login_at AS "loginAt", h.logout_at AS "logoutAt",
+       coalesce(s.last_seen_at, h.last_active) AS "lastActive", h.token_hash = $2 AS current,
+       coalesce(s.expires_at > now() AND s.last_seen_at > now() - make_interval(mins => $3), false) AS active
+     FROM login_history h LEFT JOIN sessions s ON s.token_hash = h.token_hash
+     WHERE h.user_id = $1 ORDER BY h.id DESC LIMIT 6`,
+    [res.locals.user.id, sha(token(req)), IDLE_MINUTES],
+  );
+  res.json(rows);
+});
 
 // Read-only details of the signed-in person. Changes are made by an admin under Users.
 auth.get('/profile', requireAuth, async (_req, res) => {

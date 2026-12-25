@@ -63,17 +63,15 @@ reportRoutes.get('/:type', async (req, res) => {
   const pdf = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
   pdf.pipe(res);
   pdf.fontSize(14).text(title).fontSize(10).text(subtitle).moveDown();
-  pdf
-    .fontSize(8)
-    .table({
-      data: [
-        report.columns,
-        ...rows.map((r) =>
-          r.map((v, i) =>
-            typeof v === 'number' && report.columns[i].includes('GHS') ? v.toFixed(2) : String(v ?? ''),
-          ),
+  pdf.fontSize(8).table({
+    data: [
+      report.columns,
+      ...rows.map((r) =>
+        r.map((v, i) =>
+          typeof v === 'number' && report.columns[i].includes('GHS') ? v.toFixed(2) : String(v ?? ''),
         ),
-      ],
-    });
+      ),
+    ],
+  });
   pdf.end();
 });

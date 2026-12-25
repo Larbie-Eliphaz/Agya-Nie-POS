@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { LoginHistory } from './LoginHistory';
 import { ToDo } from './ToDo';
 import { Portal } from './Portal';
 
@@ -108,7 +109,13 @@ export function Dashboard({ user, go }) {
     if (role !== 'customer') api('/summary').then(setData, (e) => setError(e.message));
   }, [role]);
 
-  if (role === 'customer') return <Portal name={user.fullName} />;
+  if (role === 'customer')
+    return (
+      <>
+        <Portal name={user.fullName} />
+        <LoginHistory />
+      </>
+    );
   const canSearch = ['admin', 'accounts', 'sales'].includes(role);
   const search = (page) => (e) => {
     e.preventDefault();
@@ -166,6 +173,7 @@ export function Dashboard({ user, go }) {
         {data?.recent && <Recent title="Recent invoices" rows={data.recent} />}
         {data?.payments && <Recent title="Recent payments" rows={data.payments} />}
       </div>
+      <LoginHistory />
     </section>
   );
 }

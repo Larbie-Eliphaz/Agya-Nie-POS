@@ -25,11 +25,17 @@ after(async () => {
   server.close();
 });
 
-test('login, forced password change, role limits, logout and lockout', async () => {
+test('login, forced password change, role limits, history, logout and lockout', async () => {
   await owner.query(
     `INSERT INTO users (username, full_name, role, password_hash, branch_id)
      VALUES ($1,'Test','sales',$2,(SELECT id FROM branches LIMIT 1))`,
     [username, await argon2.hash(password)],
+  );
+  const message = async (body) => (await (await call('/auth/login', body)).json()).error;
+  // The same words for an unknown username and for a wrong password.
+  assert.equal(
+    await message({ username: `${username}x`, password }),
+    await message({ username, password: 'wrong' }),
   );
   assert.equal((await call('/dashboard/sales')).status, 401);
   let cookie = cookieOf(await call('/auth/login', { username, password }));
@@ -37,8 +43,16 @@ test('login, forced password change, role limits, logout and lockout', async () 
   cookie = cookieOf(await call('/auth/password', { current: password, next: 'a-new-password-2' }, cookie));
   assert.equal((await call('/dashboard/sales', undefined, cookie)).status, 200);
   assert.equal((await call('/dashboard/accounts', undefined, cookie)).status, 403);
+  const history = await (await call('/auth/history', undefined, cookie)).json();
+  assert.equal(history[0].current, true);
+  assert.ok(history[1].logoutAt); // the session replaced by the password change
   await call('/auth/logout', {}, cookie);
   assert.equal((await call('/auth/me', undefined, cookie)).status, 401);
+  const ended = await owner.query(
+    'SELECT count(logout_at)::int AS n FROM login_history h JOIN users u ON u.id = h.user_id WHERE u.username = $1',
+    [username],
+  );
+  assert.equal(ended.rows[0].n, 2);
   for (let i = 0; i < 5; i++) await call('/auth/login', { username, password: 'wrong' });
   assert.equal((await call('/auth/login', { username, password: 'a-new-password-2' })).status, 401);
 });
