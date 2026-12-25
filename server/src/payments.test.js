@@ -68,8 +68,9 @@ test('goods leave only after confirmed payment', async () => {
     [productId],
   );
   const orderId = await one(
-    `INSERT INTO orders (branch_id, customer_name, payment_type, fulfilment, status, goods_total)
-     VALUES ((SELECT id FROM branches LIMIT 1),$1,'cash','pickup','pending_payment',30) RETURNING id`,
+    `INSERT INTO orders (branch_id, customer_name, payment_type, fulfilment, status, goods_total, created_by)
+     VALUES ((SELECT id FROM branches LIMIT 1),$1,'cash','pickup','pending_payment',30,
+       (SELECT id FROM users WHERE username = $1 || 'sales')) RETURNING id`,
   );
   await owner.query(
     `INSERT INTO order_items (order_id, product_id, description, unit_bottles, quantity, unit_price, unit_deposit)
@@ -90,6 +91,8 @@ test('goods leave only after confirmed payment', async () => {
   const online = await (await pay('paystack', 15)).json();
   const checked = await (await call(`/payments/${online.id}/check`, {}, accounts)).json();
   assert.equal(checked.status, 'confirmed');
+  // An admin releases deliveries only, not goods a customer collects.
+  assert.equal((await call(`/orders/${orderId}/release`, {}, admin)).status, 409);
   assert.equal((await release()).status, 200);
   assert.equal((await release()).status, 409);
   const { rows } = await owner.query(

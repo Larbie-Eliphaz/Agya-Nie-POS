@@ -23,6 +23,16 @@ export function Payments({ role }) {
   }, [fail]);
   useEffect(load, [load]);
 
+  // Opens the receipt as soon as a payment is confirmed, ready to print.
+  const [newId, setNewId] = useState();
+  useEffect(() => {
+    const made = list.find((p) => p.id === newId && p.status === 'confirmed');
+    if (made) {
+      setReceipt(made);
+      setNewId(undefined);
+    }
+  }, [list, newId]);
+
   async function showQr(id, url) {
     setQr({ id, url, image: await QRCode.toDataURL(url, { width: 260 }) });
   }
@@ -33,6 +43,7 @@ export function Payments({ role }) {
     const timer = setInterval(() => {
       api(`/payments/${qr.id}/check`, {}).then((result) => {
         if (result.status !== 'confirmed') return;
+        setNewId(qr.id);
         setQr(undefined);
         setMessage('Payment confirmed.');
         load();
@@ -47,6 +58,7 @@ export function Payments({ role }) {
     try {
       const result = await api(path, body);
       if (result.url) await showQr(result.id, result.url);
+      if (result.id) setNewId(result.id);
       if (result.status) setMessage(`Paystack status: ${label(result.status)}`);
       setOrder(undefined);
     } catch (e) {
@@ -106,6 +118,20 @@ export function Payments({ role }) {
             <strong>Amount: {cedis(receipt.amount)}</strong>
             <br />
             Invoice balance now: {cedis(receipt.balance)}
+          </p>
+          <ul>
+            {receipt.items?.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
+          <p>
+            <strong>
+              {Number(receipt.balance) > 0
+                ? 'Not yet paid in full.'
+                : receipt.fulfilment === 'delivery'
+                  ? 'Paid in full. Your goods will be delivered.'
+                  : 'Paid in full. Show this receipt at the sales desk to collect your goods.'}
+            </strong>
           </p>
           <div className="row">
             <button onClick={() => print()}>Print or save as PDF</button>

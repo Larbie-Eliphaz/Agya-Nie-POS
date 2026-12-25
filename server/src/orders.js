@@ -187,16 +187,22 @@ orders.post('/:id/cancel', async (req, res) => {
 
 // Handing goods over takes them out of stock, once, and only when paid or on approved credit.
 orders.post('/:id/release', async (req, res) => {
-  const userId = res.locals.user.id;
+  const { id: userId, role } = res.locals.user;
+  // Admin releases deliveries; the sales person hands over what a customer collects.
+  const every = role === 'super_admin';
+  const deliveries = every || role === 'admin';
+  const pickups = every || role === 'sales';
   const { rows } = z.uuid().safeParse(req.params.id).success
     ? await pool.query(
         `WITH released AS (
            UPDATE orders SET status = 'released', released_at = now() WHERE id = $1 AND status IN ('paid','credit_approved')
+             AND branch_id = (SELECT branch_id FROM users WHERE id = $2)
+             AND (($3 AND fulfilment = 'delivery') OR ($4 AND fulfilment = 'pickup' AND ($5 OR created_by = $2)))
            RETURNING id, branch_id, invoice_no)
          INSERT INTO stock_movements (product_id, branch_id, quantity, reason, note, user_id)
          SELECT i.product_id, r.branch_id, -(i.quantity * i.unit_bottles), 'sold', 'Invoice ' || r.invoice_no, $2
          FROM released r JOIN order_items i ON i.order_id = r.id RETURNING id`,
-        [req.params.id, userId],
+        [req.params.id, userId, deliveries, pickups, every],
       )
     : { rows: [] };
   if (!rows[0]) return void res.status(409).json({ error: 'This order cannot be released.' });
