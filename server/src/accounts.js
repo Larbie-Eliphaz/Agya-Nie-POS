@@ -65,7 +65,7 @@ accounts.post('/entries/:id/void', requireRole('admin'), async (req, res) => {
   if (!reason.success || !isId(req.params.id)) return void res.status(400).json({ error: 'Give a reason.' });
   await pool.query(
     `UPDATE account_entries SET voided_at = now(), void_reason = $3
-     WHERE id = $2 AND voided_at IS NULL AND branch_id = ${branch}`,
+     WHERE id = $2 AND voided_at IS NULL AND kind <> 'refund' AND branch_id = ${branch}`,
     [res.locals.user.id, req.params.id, reason.data],
   );
   await audit(req, res.locals.user.id, `account_voided:${req.params.id}`);
