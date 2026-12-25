@@ -166,7 +166,7 @@ function App() {
           ) : current === 'payments' ? (
             <Payments role={user.role} />
           ) : current === 'orders' ? (
-            <Orders canApprove={canManage} initial={options} />
+            <Orders canApprove={canManage} role={user.role} initial={options} />
           ) : current === 'purchases' ? (
             <Purchases />
           ) : current === 'customers' || current === 'suppliers' ? (

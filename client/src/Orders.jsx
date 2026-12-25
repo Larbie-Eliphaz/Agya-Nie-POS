@@ -6,7 +6,7 @@ const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const label = (value) => value.replace(/_/g, ' ');
 const blank = () => ({ key: crypto.randomUUID(), productId: '', kind: 'bulk', quantity: '' });
 
-export function Orders({ canApprove, initial = {} }) {
+export function Orders({ canApprove, role, initial = {} }) {
   const [list, setList] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -20,7 +20,21 @@ export function Orders({ canApprove, initial = {} }) {
 
   const fail = useCallback((e) => setMessage(e.message), []);
   const load = useCallback(() => api('/orders').then(setList, fail), [fail]);
-  useEffect(() => void load(), [load]);
+  const [newId, setNewId] = useState();
+  // Refreshes every 10 seconds, so the attendant sees when accounts has been paid.
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 10_000);
+    return () => clearInterval(timer);
+  }, [load]);
+  useEffect(() => {
+    setInvoice((open) => open && (list.find((o) => o.id === open.id) ?? open));
+    const made = list.find((o) => o.id === newId);
+    if (made) {
+      setInvoice(made);
+      setNewId(undefined);
+    }
+  }, [list, newId]);
 
   function start() {
     setItems([blank()]);
@@ -35,7 +49,8 @@ export function Orders({ canApprove, initial = {} }) {
   async function send(path, body, done) {
     setBusy(true);
     try {
-      await api(path, body);
+      const result = await api(path, body);
+      if (path === '/orders') setNewId(result.id);
       setItems(undefined);
       setInvoice(undefined);
       setMessage(done);
@@ -50,7 +65,7 @@ export function Orders({ canApprove, initial = {} }) {
   function save(e) {
     e.preventDefault();
     const body = { ...Object.fromEntries(new FormData(e.currentTarget)), customerId, items };
-    void send('/orders', body, 'Order saved. Open it below to print the invoice.');
+    void send('/orders', body, 'Order saved. Print the invoice for the customer.');
   }
 
   // Opened from the dashboard's "New order" button.
@@ -239,19 +254,26 @@ export function Orders({ canApprove, initial = {} }) {
             <br />
             <strong>Total: {cedis(invoice.total)}</strong>
           </p>
+          {invoice.status === 'pending_payment' && (
+            <p>
+              <strong>Please take this invoice to Accounts to pay.</strong>
+            </p>
+          )}
           <div className="row">
             <button onClick={() => print()}>Print or save as PDF</button>
-            {['paid', 'credit_approved'].includes(invoice.status) && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  confirm('Have the goods been handed over?') &&
-                  send(`/orders/${invoice.id}/release`, {}, 'Goods released and stock updated.')
-                }
-              >
-                Release goods
-              </button>
-            )}
+            {['paid', 'credit_approved'].includes(invoice.status) &&
+              (role === 'super_admin' ||
+                (invoice.fulfilment === 'delivery' ? role === 'admin' : role === 'sales')) && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    confirm('Have the goods been handed over?') &&
+                    send(`/orders/${invoice.id}/release`, {}, 'Goods released and stock updated.')
+                  }
+                >
+                  Release goods
+                </button>
+              )}
             {canApprove && invoice.status === 'awaiting_approval' && (
               <button
                 disabled={busy}

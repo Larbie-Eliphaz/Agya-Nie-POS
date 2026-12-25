@@ -67,7 +67,8 @@ payments.get('/', async (_req, res) => {
   const { rows } = await pool.query(
     `SELECT p.id, 'RCT-' || lpad(p.receipt_no::text, 6, '0') AS receipt,
        'INV-' || lpad(o.invoice_no::text, 6, '0') AS invoice, p.method, p.amount, p.payer_name AS payer,
-       p.account, p.reference, p.status, p.checkout_url AS url, p.created_at AS at, u.full_name AS by,
+       p.account, p.reference, p.status, o.fulfilment,
+       (SELECT json_agg(concat(quantity, ' x ', description) ORDER BY id) FROM order_items WHERE order_id = o.id) AS items, p.checkout_url AS url, p.created_at AS at, u.full_name AS by,
        o.goods_total + o.deposit_total - coalesce((SELECT sum(amount) FROM payments x
          WHERE x.order_id = o.id AND x.status = 'confirmed'), 0) AS balance
      FROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN users u ON u.id = p.received_by
