@@ -14,7 +14,7 @@ deliveries.get('/', async (_req, res) => {
   const user = res.locals.user;
   const { rows } = await pool.query(
     `SELECT d.id, d.status, d.received_by AS "receivedBy", d.empty_bottles AS bottles, d.empty_crates AS crates,
-       d.note, d.assigned_at AS at, u.full_name AS distributor, o.status AS "orderStatus",
+       d.note, d.assigned_at AS at, u.full_name AS distributor, o.status AS "orderStatus", o.id AS "orderId",
        'INV-' || lpad(o.invoice_no::text, 6, '0') AS invoice, o.customer_name AS customer, c.phone,
        o.delivery_address AS address,
        (SELECT json_agg(concat(quantity, ' x ', description) ORDER BY id) FROM order_items WHERE order_id = o.id) AS items
@@ -48,20 +48,51 @@ deliveries.get('/unassigned', requireRole('admin'), async (_req, res) => {
   res.json({ orders: orders.rows, distributors: people.rows });
 });
 
+// Assigning a distributor is the moment the goods leave the shop, so it releases them too.
 deliveries.post('/', requireRole('admin'), async (req, res) => {
   const body = z.object({ orderId: z.uuid(), distributorId: z.uuid() }).safeParse(req.body);
   if (!body.success) return void res.status(400).json({ error: 'Choose a distributor.' });
-  const { rows } = await pool.query(
-    `INSERT INTO deliveries (order_id, distributor_id, assigned_by)
-     SELECT o.id, u.id, $3 FROM orders o JOIN users u ON u.branch_id = o.branch_id
-     WHERE o.id = $1 AND u.id = $2 AND u.role = 'distributor' AND u.is_active
-       AND o.fulfilment = 'delivery' AND o.status IN ('paid','credit_approved','released')
-     ON CONFLICT DO NOTHING RETURNING id`,
-    [body.data.orderId, body.data.distributorId, res.locals.user.id],
-  );
-  if (!rows[0]) return void res.status(409).json({ error: 'This order cannot be assigned.' });
-  await audit(req, res.locals.user.id, `delivery_assigned:${rows[0].id}`, body.data.distributorId);
-  res.status(201).json(rows[0]);
+  const { orderId, distributorId } = body.data;
+  const userId = res.locals.user.id;
+  const db = await pool.connect();
+  let delivery;
+  try {
+    await db.query('BEGIN');
+    const order = await db.query(
+      `SELECT status FROM orders WHERE id = $1 AND fulfilment = 'delivery'
+         AND status IN ('paid','credit_approved','released')
+         AND branch_id = (SELECT branch_id FROM users WHERE id = $2) FOR UPDATE`,
+      [orderId, userId],
+    );
+    if (order.rows[0]) {
+      const made = await db.query(
+        `INSERT INTO deliveries (order_id, distributor_id, assigned_by)
+         SELECT o.id, u.id, $3 FROM orders o JOIN users u ON u.branch_id = o.branch_id
+         WHERE o.id = $1 AND u.id = $2 AND u.role = 'distributor' AND u.is_active
+         ON CONFLICT DO NOTHING RETURNING id`,
+        [orderId, distributorId, userId],
+      );
+      delivery = made.rows[0];
+    }
+    if (delivery && order.rows[0].status !== 'released') {
+      await db.query(
+        `INSERT INTO stock_movements (product_id, branch_id, quantity, reason, note, user_id)
+         SELECT i.product_id, o.branch_id, -(i.quantity * i.unit_bottles), 'sold', 'Invoice ' || o.invoice_no, $2
+         FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = $1`,
+        [orderId, userId],
+      );
+      await db.query(`UPDATE orders SET status = 'released', released_at = now() WHERE id = $1`, [orderId]);
+    }
+    await db.query(delivery ? 'COMMIT' : 'ROLLBACK');
+  } catch (err) {
+    await db.query('ROLLBACK');
+    throw err;
+  } finally {
+    db.release();
+  }
+  if (!delivery) return void res.status(409).json({ error: 'This order cannot be assigned.' });
+  await audit(req, userId, `delivery_assigned:${delivery.id}`, distributorId);
+  res.status(201).json(delivery);
 });
 
 const result = z.object({

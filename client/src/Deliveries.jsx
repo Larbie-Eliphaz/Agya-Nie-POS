@@ -29,7 +29,7 @@ export function Deliveries({ canAssign }) {
   function assign(e, orderId) {
     e.preventDefault();
     const { distributorId } = Object.fromEntries(new FormData(e.currentTarget));
-    void send('/deliveries', { orderId, distributorId }, 'Distributor assigned.');
+    void send('/deliveries', { orderId, distributorId }, 'Goods released to the distributor.');
   }
 
   function complete(e) {
@@ -58,7 +58,7 @@ export function Deliveries({ canAssign }) {
                 </option>
               ))}
             </select>
-            <button>Assign</button>
+            <button>Release and assign</button>
           </form>
         ))}
 
@@ -140,11 +140,25 @@ export function Deliveries({ canAssign }) {
                 </td>
                 <td>{d.distributor}</td>
                 <td>
-                  <span className="badge">{d.status}</span> {d.status === 'failed' && d.note}
+                  <span className="badge">
+                    {d.status !== 'assigned'
+                      ? d.status
+                      : d.orderStatus === 'released'
+                        ? 'out for delivery'
+                        : 'not released'}
+                  </span>{' '}
+                  {d.status === 'failed' && d.note}
                 </td>
                 <td>
                   <button onClick={() => setNote(d)}>Delivery note</button>
-                  {d.status === 'assigned' && <button onClick={() => setSelected(d)}>Update</button>}
+                  {canAssign && d.status === 'assigned' && d.orderStatus !== 'released' && (
+                    <button onClick={() => send(`/orders/${d.orderId}/release`, {}, 'Goods released.')}>
+                      Release goods
+                    </button>
+                  )}
+                  {d.status === 'assigned' && d.orderStatus === 'released' && (
+                    <button onClick={() => setSelected(d)}>Update</button>
+                  )}
                 </td>
               </tr>
             ))}

@@ -49,8 +49,8 @@ test('only the assigned distributor confirms, after release', async () => {
   const { id } = await made.json();
   const done = (who) =>
     call(`/deliveries/${id}/complete`, { delivered: true, receivedBy: 'Ama' }, who.cookie);
-  assert.equal((await done(driver)).status, 409);
-  await owner.query(`UPDATE orders SET status = 'released' WHERE id = $1`, [orderId]);
+  const released = await owner.query('SELECT status FROM orders WHERE id = $1', [orderId]);
+  assert.equal(released.rows[0].status, 'released'); // assigning released the goods
   assert.equal((await done(other)).status, 409);
   assert.equal((await done(driver)).status, 200);
   const order = await owner.query('SELECT status FROM orders WHERE id = $1', [orderId]);
