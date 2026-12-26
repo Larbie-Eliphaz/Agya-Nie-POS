@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage, confirm } from './ui';
@@ -62,132 +63,134 @@ export function Purchases() {
         </button>
       </div>
       {items && (
-        <form className="panel" onSubmit={save}>
-          <h2>Goods received</h2>
-          <label>
-            Supplier
-            <select name="supplierId" required defaultValue="">
-              <option value="" disabled>
-                Choose
-              </option>
-              {suppliers
-                .filter((s) => s.is_active)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-            </select>
-            <small>Add new ones under Suppliers</small>
-          </label>
-          <label>
-            Date received
-            <input name="date" type="date" required defaultValue={today()} />
-          </label>
-          <label>
-            Invoice number
-            <input name="invoiceRef" />
-            <small>From the supplier’s paper invoice</small>
-          </label>
-          <label>
-            Paid by
-            <select name="method">
-              <option value="cash">Cash</option>
-              <option value="mobile_money">Mobile money</option>
-              <option value="bank">Bank transfer</option>
-              <option value="cheque">Cheque</option>
-            </select>
-            <small>Supplier credit will be added later</small>
-          </label>
-          <label>
-            Payment reference
-            <input name="reference" />
-            <small>Required unless paid in cash</small>
-          </label>
-          {items.map((r) => {
-            const units = products.find((p) => p.id === r.productId)?.units ?? {};
-            return (
-              <div className="row line" key={r.key}>
-                <label>
-                  Product
-                  <select
-                    required
-                    value={r.productId}
-                    onChange={(e) => {
-                      const found = products.find((p) => p.id === e.target.value);
-                      change(r.key, { productId: found.id, kind: found.units.bulk ? 'bulk' : 'single' });
-                    }}
-                  >
-                    <option value="" disabled>
-                      Choose
+        <Modal onClose={() => setItems(undefined)}>
+          <form className="panel" onSubmit={save}>
+            <h2>Goods received</h2>
+            <label>
+              Supplier
+              <select name="supplierId" required defaultValue="">
+                <option value="" disabled>
+                  Choose
+                </option>
+                {suppliers
+                  .filter((s) => s.is_active)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
                     </option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} {p.size}
+                  ))}
+              </select>
+              <small>Add new ones under Suppliers</small>
+            </label>
+            <label>
+              Date received
+              <input name="date" type="date" required defaultValue={today()} />
+            </label>
+            <label>
+              Invoice number
+              <input name="invoiceRef" />
+              <small>From the supplier’s paper invoice</small>
+            </label>
+            <label>
+              Paid by
+              <select name="method">
+                <option value="cash">Cash</option>
+                <option value="mobile_money">Mobile money</option>
+                <option value="bank">Bank transfer</option>
+                <option value="cheque">Cheque</option>
+              </select>
+              <small>Supplier credit will be added later</small>
+            </label>
+            <label>
+              Payment reference
+              <input name="reference" />
+              <small>Required unless paid in cash</small>
+            </label>
+            {items.map((r) => {
+              const units = products.find((p) => p.id === r.productId)?.units ?? {};
+              return (
+                <div className="row line" key={r.key}>
+                  <label>
+                    Product
+                    <select
+                      required
+                      value={r.productId}
+                      onChange={(e) => {
+                        const found = products.find((p) => p.id === e.target.value);
+                        change(r.key, { productId: found.id, kind: found.units.bulk ? 'bulk' : 'single' });
+                      }}
+                    >
+                      <option value="" disabled>
+                        Choose
                       </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Unit
-                  <select value={r.kind} onChange={(e) => change(r.key, { kind: e.target.value })}>
-                    {Object.entries(units).map(([kind, u]) => (
-                      <option key={kind} value={kind}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Quantity
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={r.quantity}
-                    onChange={(e) => change(r.key, { quantity: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Cost per unit
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    required
-                    value={r.unitCost}
-                    onChange={(e) => change(r.key, { unitCost: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Expiry date
-                  <input
-                    type="date"
-                    value={r.expiryDate}
-                    onChange={(e) => change(r.key, { expiryDate: e.target.value })}
-                  />
-                </label>
-                {items.length > 1 && (
-                  <button type="button" onClick={() => setItems(items.filter((x) => x.key !== r.key))}>
-                    Remove
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <div className="row">
-            <button type="button" onClick={() => setItems([...items, blank()])}>
-              Add another product
-            </button>
-            <strong>Total: GH₵ {total.toFixed(2)}</strong>
-          </div>
-          <div className="row">
-            <button disabled={busy}>Save purchase</button>
-            <button type="button" onClick={() => setItems(undefined)}>
-              Cancel
-            </button>
-          </div>
-        </form>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} {p.size}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Unit
+                    <select value={r.kind} onChange={(e) => change(r.key, { kind: e.target.value })}>
+                      {Object.entries(units).map(([kind, u]) => (
+                        <option key={kind} value={kind}>
+                          {u.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Quantity
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={r.quantity}
+                      onChange={(e) => change(r.key, { quantity: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Cost per unit
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      value={r.unitCost}
+                      onChange={(e) => change(r.key, { unitCost: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Expiry date
+                    <input
+                      type="date"
+                      value={r.expiryDate}
+                      onChange={(e) => change(r.key, { expiryDate: e.target.value })}
+                    />
+                  </label>
+                  {items.length > 1 && (
+                    <button type="button" onClick={() => setItems(items.filter((x) => x.key !== r.key))}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            <div className="row">
+              <button type="button" onClick={() => setItems([...items, blank()])}>
+                Add another product
+              </button>
+              <strong>Total: GH₵ {total.toFixed(2)}</strong>
+            </div>
+            <div className="row">
+              <button disabled={busy}>Save purchase</button>
+              <button type="button" onClick={() => setItems(undefined)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
       <div className="scroll">
         <table>

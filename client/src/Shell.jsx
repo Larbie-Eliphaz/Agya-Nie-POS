@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { confirm } from './ui';
 import { Icon } from './icons';
+import { PasswordChange } from './PasswordChange';
 
 const remember = (open) => {
   try {
@@ -31,6 +32,7 @@ const initials = (name) =>
 function Profile({ user, role }) {
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState();
+  const [changing, setChanging] = useState(false);
   const box = useRef(null);
 
   useEffect(() => {
@@ -73,8 +75,10 @@ function Profile({ user, role }) {
             ))}
           </dl>
           <small>To change these details, ask an admin or the super admin.</small>
+          <button onClick={() => (setOpen(false), setChanging(true))}>Change password</button>
         </div>
       )}
+      {changing && <PasswordChange onClose={() => setChanging(false)} />}
     </div>
   );
 }

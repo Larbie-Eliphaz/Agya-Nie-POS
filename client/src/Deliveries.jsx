@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage } from './ui';
@@ -63,60 +64,64 @@ export function Deliveries({ canAssign }) {
         ))}
 
       {selected && (
-        <form className="panel" key={selected.id} onSubmit={complete}>
-          <h2>Result for {selected.invoice}</h2>
-          <label>
-            Received by
-            <input name="receivedBy" />
-            <small>Name of the person who signed</small>
-          </label>
-          <label>
-            Empty bottles collected
-            <input name="bottles" type="number" min="0" defaultValue="0" />
-          </label>
-          <label>
-            Empty crates collected
-            <input name="crates" type="number" min="0" defaultValue="0" />
-          </label>
-          <label>
-            Note
-            <input name="note" />
-            <small>Required if delivery failed</small>
-          </label>
-          <div className="row">
-            <button value="yes">Delivered</button>
-            <button value="no">Delivery failed</button>
-            <button type="button" onClick={() => setSelected(undefined)}>
-              Close
-            </button>
-          </div>
-        </form>
+        <Modal onClose={() => setSelected(undefined)}>
+          <form className="panel" key={selected.id} onSubmit={complete}>
+            <h2>Result for {selected.invoice}</h2>
+            <label>
+              Received by
+              <input name="receivedBy" />
+              <small>Name of the person who signed</small>
+            </label>
+            <label>
+              Empty bottles collected
+              <input name="bottles" type="number" min="0" defaultValue="0" />
+            </label>
+            <label>
+              Empty crates collected
+              <input name="crates" type="number" min="0" defaultValue="0" />
+            </label>
+            <label>
+              Note
+              <input name="note" />
+              <small>Required if delivery failed</small>
+            </label>
+            <div className="row">
+              <button value="yes">Delivered</button>
+              <button value="no">Delivery failed</button>
+              <button type="button" onClick={() => setSelected(undefined)}>
+                Close
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {note && (
-        <div className="invoice">
-          <h2>Agya nie: delivery note</h2>
-          <p>
-            Invoice {note.invoice}
-            <br />
-            Customer: {note.customer} {note.phone}
-            <br />
-            Address: {note.address}
-            <br />
-            Distributor: {note.distributor}
-          </p>
-          <ul>
-            {note.items.map((i, n) => (
-              <li key={n}>{i}</li>
-            ))}
-          </ul>
-          <p>Empty bottles returned: ______ &nbsp; Empty crates returned: ______</p>
-          <p>Received by: ____________________ &nbsp; Signature: ____________________</p>
-          <div className="row">
-            <button onClick={() => print()}>Print or save as PDF</button>
-            <button onClick={() => setNote(undefined)}>Close</button>
+        <Modal onClose={() => setNote(undefined)}>
+          <div className="invoice">
+            <h2>Agya nie: delivery note</h2>
+            <p>
+              Invoice {note.invoice}
+              <br />
+              Customer: {note.customer} {note.phone}
+              <br />
+              Address: {note.address}
+              <br />
+              Distributor: {note.distributor}
+            </p>
+            <ul>
+              {note.items.map((i, n) => (
+                <li key={n}>{i}</li>
+              ))}
+            </ul>
+            <p>Empty bottles returned: ______ &nbsp; Empty crates returned: ______</p>
+            <p>Received by: ____________________ &nbsp; Signature: ____________________</p>
+            <div className="row">
+              <button onClick={() => print()}>Print or save as PDF</button>
+              <button onClick={() => setNote(undefined)}>Close</button>
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       <div className="scroll">

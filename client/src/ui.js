@@ -11,9 +11,12 @@ export function loading(on) {
   pending += on ? 1 : -1;
   clearTimeout(timer);
   // A short delay stops the gear flashing on very quick requests.
-  if (pending > 0) timer = setTimeout(() => document.body.append(loader), 250);
+  if (pending > 0) timer = setTimeout(() => top().append(loader), 250);
   else loader.remove();
 }
+
+// The newest open window, or the page itself.
+const top = () => [...document.querySelectorAll('dialog[open]')].pop() ?? document.body;
 
 const errors = new Set();
 export const markError = (text) => (errors.add(text), text);
@@ -27,8 +30,9 @@ export function notify(text) {
   const close = make('button', '', 'OK');
   close.onclick = () => toast.remove();
   toast.append(make('span', '', text), close);
-  document.body.append(toast);
   const shown = toast;
+  // Waits a moment, so a window that is just closing does not take the notice with it.
+  setTimeout(() => shown === toast && top().append(shown), 30);
   if (!failed) setTimeout(() => shown.remove(), 6000); // problems stay until dismissed
 }
 
