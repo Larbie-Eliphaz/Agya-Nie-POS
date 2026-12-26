@@ -1,21 +1,49 @@
-# Beverage POS
+# Agya Nie POS
 
-## First-time setup (Windows)
-1. Install Node.js 22 or newer (LTS), PostgreSQL (with command line tools), Git and VS Code.
-   Add PostgreSQL's `bin` folder to PATH so that `psql` works.
-2. `npm ci`
-3. `psql -U postgres -v owner_password=admin -v app_password=app -f db/setup.sql`
-4. `copy .env.example .env`, then put the same passwords in `.env` (use letters and numbers).
-5. `npm run db:migrate`
-6. In two terminals: `npm run dev:server` and `npm run dev:client`, then open http://localhost:5173
+A point-of-sale and shop management system for a wholesale and retail beverage shop, built by **AenexTech**.
+It handles orders, payments, stock, credit customers, deliveries, returns, accounts, reports and backups,
+and runs on the shop's local network.
 
-## Database changes
-- Every change is a new file: `db/migrations/002_description.sql`. Never edit one that has been committed.
-- `npm run db:migrate` applies only the files not yet applied. `npm run db:rollback` undoes the last (development only).
-- Migrations recreate the structure, not the data you typed in. Real shop data is entered on the shop PC
-  and protected by backups.
+## Tech stack
+React 19 + Vite · Node.js + Express 5 · PostgreSQL (plain SQL migrations) · Paystack · pg_dump + optional rclone
 
-## Git
-- `main` always works. Build each phase on a branch such as `feature/authentication`, then merge.
-- Commit small changes: `feat: ...`, `fix: ...`, `docs: ...`, `chore: ...`
-- Never commit `.env`, backups or customer data.
+## Prerequisites
+Node.js 22+, PostgreSQL 16+ with its `bin` folder on PATH, Git. rclone only for cloud backup.
+
+## Environment variables (`.env`, never committed)
+| Name | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | App connection, user `pos_app` |
+| `MIGRATION_DATABASE_URL` | yes | Migrations and backups, user `pos_owner` |
+| `PORT` | no | Default 4000 |
+| `NODE_ENV` | shop PC | `production` serves the built screens and makes cookies HTTPS-only |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_EMAIL` | for Paystack | Secret key and receipt email |
+| `BACKUP_PASSWORD` | for backups | 12+ characters; encrypts every backup |
+| `BACKUP_EVERY_HOURS` | no | Default 4 |
+| `BACKUP_CLOUD` | no | rclone destination; empty means off |
+| `BACKUP_FOLDER`, `BACKUP_USB_FOLDER`, `PG_BIN`, `RCLONE_PATH` | no | Override default locations |
+
+## Run it locally
+```
+npm ci
+psql -U postgres -v owner_password=OWNER_PW -v app_password=APP_PW -f db/setup.sql   # once
+copy .env.example .env      # enter the same passwords and the database name from db/setup.sql
+npm run db:migrate
+npm run user:create         # first super_admin
+npm run dev:server          # terminal 1
+npm run dev:client          # terminal 2, then open http://localhost:5173
+```
+
+## Commands
+| Command | Does |
+|---|---|
+| `npm test` | Automated tests. **Development database only**, it writes test data |
+| `npm run build` / `npm start` | Build the screens / run as one application |
+| `npm run backup` | Back up now |
+| `npm run restore -- <file> <newdb>` | Restore into a new database |
+
+## Documentation
+[Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) ·
+[Deployment and runbook](docs/DEPLOYMENT.md) · [Quick start](docs/QUICK-START.md) · [Product scope](docs/PRD.md)
+
+© 2026 AenexTech. All rights reserved.

@@ -846,3 +846,21 @@ tbody tr:hover {
     display: none !important;
   }
 }
+/* Colour */
+h1 { color: var(--green-dark); }
+h2, h3 { color: var(--green); }
+.tiles .tile { --tone: #14603f; border-top-color: var(--tone); }
+.tiles .tile:nth-child(6n + 2) { --tone: #6d28d9; }
+.tiles .tile:nth-child(6n + 3) { --tone: #b45309; }
+.tiles .tile:nth-child(6n + 4) { --tone: #0369a1; }
+.tiles .tile:nth-child(6n + 5) { --tone: #be185d; }
+.tiles .tile:nth-child(6n) { --tone: #0f766e; }
+.tiles .figure { color: var(--tone); }
+.tiles small { font-weight: 600; }
+.item > span:first-child { color: #0369a1; font-weight: 600; }
+.item > span:last-child { color: #14603f; font-weight: 700; }
+th { color: var(--green-dark); }
+main button:not(.primary, .shortcut, .item, .close, .who, form button:not([type])) { color: #0b5c99; border-color: #b9d4e8; }
+main button:not(:disabled, .primary, .shortcut, .item, .close, .who, form button:not([type])):hover { background: #0b5c99; border-color: #0b5c99; color: #fff; }
+.shortcut { color: #1c2a23; }
+.shortcut:hover { color: var(--green); background: #eef7f1; }
