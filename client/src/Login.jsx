@@ -33,8 +33,8 @@ export function Login({ change, onDone }) {
             <path d="M72 34h10v12l6 10v46H66V56l6-10z" fill="#fff" />
             <path d="M28 66h24v18H28zM66 72h22v14H66z" fill="#0e4730" />
           </svg>
-          <h2>Agya Nie</h2>
-          <p>Wholesale and retail beverages</p>
+          <h2 style={{color:"white"}}>Agya Nie</h2>
+          <p >Wholesale and retail beverages</p>
           <Clock />
         </div>
         <form onSubmit={submit}>
