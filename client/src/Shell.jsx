@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { confirm } from './ui';
 import { Icon } from './icons';
+import { Clock } from './Clock';
 import { PasswordChange } from './PasswordChange';
 
 const remember = (open) => {
@@ -117,6 +118,7 @@ export function Shell({ user, role, items, current, go, onLogout, children }) {
       </aside>
       <div className="content">
         <header>
+          <Clock />
           <Profile user={user} role={role} />
           <button
             className="danger"

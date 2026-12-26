@@ -172,8 +172,8 @@ export function Dashboard({ user, go }) {
         {data?.chart && <Chart days={data.chart} />}
         {data?.recent && <Recent title="Recent invoices" rows={data.recent} />}
         {data?.payments && <Recent title="Recent payments" rows={data.payments} />}
+        <LoginHistory />
       </div>
-      <LoginHistory />
     </section>
   );
 }
