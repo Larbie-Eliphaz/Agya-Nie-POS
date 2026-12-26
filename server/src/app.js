@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import { auth, requireAuth, requireRole, roles } from './auth.js';
@@ -19,6 +20,7 @@ import { customers, suppliers } from './partners.js';
 
 export const app = express();
 app.use(helmet());
+app.set('trust proxy', 'loopback'); // the HTTPS proxy on this PC passes on each device's address
 app.use(express.json({ limit: '100kb' }));
 
 // Other websites cannot send this header to us, which blocks forged requests (CSRF).
@@ -27,6 +29,10 @@ app.use((req, res, next) => {
     return void res.status(403).json({ error: 'Blocked.' });
   next();
 });
+// On the shop PC one program serves both the screens (after "npm run build") and the data.
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))));
+}
 app.use('/api/auth', auth);
 app.use('/api/users', users);
 app.use('/api/products', products);

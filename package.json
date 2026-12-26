@@ -18,7 +18,8 @@
     "user:create": "npm run user:create -w server",
     "test": "npm test -w server",
     "backup": "node --env-file=.env server/src/backup-cli.js backup",
-    "restore": "node --env-file=.env server/src/backup-cli.js restore"
+    "restore": "node --env-file=.env server/src/backup-cli.js restore",
+    "start": "node --env-file=.env server/src/index.js"
   },
   "dependencies": {
     "node-pg-migrate": "^9.0.1",
