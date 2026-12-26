@@ -114,7 +114,7 @@ export function Shell({ user, role, items, current, go, onLogout, children }) {
             <span className="label">{text}</span>
           </button>
         ))}
-        <small>Powered by Aenex Tech</small>
+        <small>Powered by AenexTech</small>
       </aside>
       <div className="content">
         <header>

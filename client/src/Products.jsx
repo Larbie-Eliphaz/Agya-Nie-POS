@@ -17,12 +17,12 @@ const hints = {
   size: 'How much one holds, e.g. 300ml',
   category: 'Group, e.g. Soft drink or Water',
   reorderLevel: 'Shows "Low" at this many bottles or fewer',
-  bulkBottles: 'Leave empty if not sold by pack or crate',
+  bulkBottles: 'Leave empty if not sold by pack, crate or box',
   'single.name': 'What one item is called: Bottle or Can',
   'single.retail': 'Price of one for walk-in customers (GH₵)',
   'single.wholesale': 'Price of one for wholesale customers (GH₵)',
   'single.deposit': 'Refundable for the empty; 0 if not returned',
-  'bulk.name': 'Choose one: this drink sells in packs or in crates',
+  'bulk.name': 'Choose one: this drink sells in packs, crates or boxes',
   'bulk.retail': 'Price of the whole pack or crate, retail (GH₵)',
   'bulk.wholesale': 'Price of the whole pack or crate, wholesale (GH₵)',
   'bulk.deposit': 'Refundable for the crate and its bottles together',
@@ -138,17 +138,18 @@ export function Products({ canEdit, canSeeHistory }) {
                   )}
                 </div>
               ))}
-              <h3>Pack or crate (leave the number empty if none)</h3>
+              <h3>Pack, crate or box (leave the number empty if none)</h3>
               <label>
                 Bottles inside
                 <input name="bulkBottles" type="number" min="2" defaultValue={units.bulk?.bottles} />
                 <small>{hints.bulkBottles}</small>
               </label>
               <label>
-                Pack or crate
+                Pack, crate or box
                 <select name="bulk.name" defaultValue={units.bulk?.name ?? 'Crate'}>
                   <option>Crate</option>
                   <option>Pack</option>
+                  <option>Box</option>
                 </select>
                 <small>{hints['bulk.name']}</small>
               </label>
@@ -184,7 +185,14 @@ export function Products({ canEdit, canSeeHistory }) {
                   <option value="count">Stock count (enter the total counted)</option>
                 </select>
               </label>
-              {units.bulk && input('packs', `${units.bulk.name}s`, '', 'number', false)}
+              {units.bulk &&
+                input(
+                  'packs',
+                  units.bulk.name === 'Box' ? 'Boxes' : `${units.bulk.name}s`,
+                  '',
+                  'number',
+                  false,
+                )}
               <label>
                 Loose bottles
                 <input name="loose" type="number" min="0" />

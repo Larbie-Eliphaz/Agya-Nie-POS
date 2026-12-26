@@ -62,7 +62,7 @@ orders.get('/', async (_req, res) => {
   res.json(rows);
 });
 
-orders.post('/', async (req, res) => {
+orders.post('/', requireRole('admin', 'sales'), async (req, res) => {
   const body = order.safeParse(req.body);
   if (!body.success) return void res.status(400).json({ error: 'Add at least one product with a quantity.' });
   const o = body.data;

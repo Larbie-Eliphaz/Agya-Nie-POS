@@ -7,10 +7,24 @@ One system on the shop network that shows what was sold, what was paid, what is 
 ## Users
 Super admin, admin, accounts, sales person, distributor (delivery staff), customer.
 
+| Task | Super admin | Admin | Accounts | Sales |
+|---|---|---|---|---|
+| Create orders, customers | yes | yes | no | yes |
+| Manage products and stock | yes | yes | no | view only |
+| Receive payments, expenses, cash count | yes | no | yes | no |
+| Record returns | yes | no | no | yes |
+| Approve returns, credit, manual payments, counts | yes | yes | no | no |
+| Process refunds | yes | no | yes | no |
+| Release delivery / collected goods | both | delivery | no | collected |
+| Manage users | all | all except admins | no | no |
+| Change debtor colour periods | yes | no | no | no |
+
+Distributors see their own deliveries; customers see their own orders and receipts.
+
 ## Included
 - Login, roles, password change, login history, audit log
 - Staff and customer accounts
-- Products (single plus pack or crate), retail and wholesale prices, stock history, low-stock labels
+- Products (single plus pack, crate or box), retail and wholesale prices, stock history, low-stock labels
 - Customers, suppliers, fully paid purchases
 - Orders, invoices, receipts; cash, Paystack and approved manual payments; part payments
 - Credit limits, colour flags, statements, repayments, debts from before the system
@@ -25,6 +39,7 @@ Super admin, admin, accounts, sales person, distributor (delivery staff), custom
 3. Credit: order → limit check → approval if needed → repayment, oldest first.
 4. Purchase: record goods → stock and account balance update.
 5. Close of day: count → second-person approval.
+6. Return: sales records → admin approves → accounts refunds.
 
 ## Left out or not finished
 | Item | Status |
@@ -35,7 +50,7 @@ Super admin, admin, accounts, sales person, distributor (delivery staff), custom
 | Several branches | Later; records already carry a branch |
 | Customer access away from the shop | Later |
 | Expiry alerts, barcodes, discounts, cancelling purchases, payroll | Not in MVP |
-| Recording distributor empties into deposits | Manual, by accounts |
+| Recording distributor empties into deposits | Manual: sales records, admin approves, accounts refunds |
 
 ## Before go-live
 Practice day, restore test, printer and device tests, Paystack live key check, review of library security

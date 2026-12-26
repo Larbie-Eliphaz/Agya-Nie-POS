@@ -15,7 +15,7 @@ Open the address your administrator gave you and log in. The first time, you cho
 
 - **Delivery:** choose Delivery in step 1. After payment the admin uses **Deliveries > Release and assign**; the distributor confirms on return.
 - **Credit:** pick a customer allowed credit. Over the limit or long overdue needs admin approval or is refused.
-- **Empties:** Accounts uses **Returns > Empties**. Lost or damaged bottles are kept from the deposit.
+- **Empties or returned drinks:** Sales records them under **Returns** → Admin approves → the customer goes to Accounts, who clicks **Refunds > Process refund**. Lost or damaged containers are kept from the deposit.
 - **End of day:** Accounts submits the cash count under **Accounts**; an admin approves it.
 
 **Help:** your profile circle shows your details and **Change password**. Forgotten password: ask an admin.

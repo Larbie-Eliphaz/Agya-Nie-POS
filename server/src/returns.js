@@ -33,7 +33,7 @@ const lineSql = `SELECT i.id::int, i.order_id, i.product_id, i.description, i.un
     coalesce(sum(l.bottles_back + l.bottles_lost), 0)::int AS bottles_done,
     coalesce(sum(l.crates_back + l.crates_lost), 0)::int AS crates_done
   FROM order_items i
-  LEFT JOIN (return_lines l JOIN returns r ON r.id = l.return_id AND r.status = 'approved') ON l.order_item_id = i.id`;
+  LEFT JOIN (return_lines l JOIN returns r ON r.id = l.return_id AND r.status IN ('approved','paid')) ON l.order_item_id = i.id`;
 const outstanding = (i) => {
   const crate = i.deposit - i.size * i.bottle;
   const units = i.quantity - i.returned;
@@ -101,7 +101,7 @@ async function restock(db, ret, userId) {
 }
 
 export const returnRoutes = Router();
-returnRoutes.use(requireAuth, requireRole('accounts', 'admin'));
+returnRoutes.use(requireAuth, requireRole('sales', 'accounts', 'admin'));
 
 returnRoutes.get('/', async (_req, res) => {
   const branch = '(SELECT branch_id FROM users WHERE id = $1)';
@@ -125,16 +125,17 @@ returnRoutes.get('/', async (_req, res) => {
      WHERE o.branch_id = ${branch} ORDER BY r.created_at DESC LIMIT 50`,
     [userId],
   );
-  const lines = items.map(outstanding);
+  // Accounts only processes refunds, so it gets no list of orders to return against.
+  const lines = res.locals.user.role === 'accounts' ? [] : items.map(outstanding);
   res.json({
     returns: list,
-    orders: orders
+    orders: (res.locals.user.role === 'accounts' ? [] : orders)
       .map((o) => ({ ...o, items: lines.filter((i) => i.order_id === o.id) }))
       .filter((o) => o.recent || o.items.some((i) => i.bottles || i.crates)),
   });
 });
 
-returnRoutes.post('/', requireRole('accounts'), async (req, res) => {
+returnRoutes.post('/', requireRole('sales'), async (req, res) => {
   const body = input.safeParse(req.body);
   if (!body.success) return void res.status(400).json({ error: 'Check the quantities.' });
   const p = body.data;
@@ -190,17 +191,7 @@ returnRoutes.post('/', requireRole('accounts'), async (req, res) => {
         `INSERT INTO returns (order_id, kind, status, reason, refund_to, refund, goods_value, fee, created_by, approved_at)
          VALUES ($1,$2,$3,$4,$5,$6::numeric / 100,$7::numeric / 100,$8::numeric / 100,$9,
            CASE WHEN $3 = 'approved' THEN now() END) RETURNING *`,
-        [
-          p.orderId,
-          p.kind,
-          goods ? 'pending' : 'approved',
-          goods ? p.reason : '',
-          p.refundTo,
-          value,
-          goodsValue,
-          fee,
-          userId,
-        ],
+        [p.orderId, p.kind, 'pending', goods ? p.reason : '', p.refundTo, value, goodsValue, fee, userId],
       );
       for (const l of lines)
         await db.query('INSERT INTO return_lines VALUES ($1,$2,$3,$4,$5,$6,$7)', [
@@ -212,7 +203,7 @@ returnRoutes.post('/', requireRole('accounts'), async (req, res) => {
           l.cratesBack,
           l.cratesLost,
         ]);
-      return { id: made[0].id, cash: goods ? null : await payOut(db, made[0], userId) };
+      return { id: made[0].id };
     });
     await audit(req, userId, `return_${p.kind}:${result.id}`);
     res.status(201).json(result);
@@ -220,6 +211,25 @@ returnRoutes.post('/', requireRole('accounts'), async (req, res) => {
     if (!(err instanceof Refused)) throw err;
     res.status(400).json({ error: err.message });
   }
+});
+
+// Accounts hands the money back, once, after an admin has approved.
+returnRoutes.post('/:id/pay', requireRole('accounts'), async (req, res) => {
+  if (!z.uuid().safeParse(req.params.id).success)
+    return void res.status(404).json({ error: 'Return not found.' });
+  const userId = res.locals.user.id;
+  const result = await transaction(async (db) => {
+    const { rows } = await db.query(
+      `UPDATE returns r SET status = 'paid', paid_by = $2, paid_at = now() FROM orders o
+       WHERE r.id = $1 AND r.status = 'approved' AND o.id = r.order_id
+         AND o.branch_id = (SELECT branch_id FROM users WHERE id = $2) RETURNING r.*`,
+      [req.params.id, userId],
+    );
+    return rows[0] ? { cash: await payOut(db, rows[0], userId) } : null;
+  });
+  if (!result) return void res.status(409).json({ error: 'This refund is not waiting to be paid.' });
+  await audit(req, userId, `return_paid:${req.params.id}`);
+  res.json(result);
 });
 
 returnRoutes.post('/:id/:decision', requireRole('admin'), async (req, res) => {
@@ -234,9 +244,9 @@ returnRoutes.post('/:id/:decision', requireRole('admin'), async (req, res) => {
       [id, userId, decision === 'approve' ? 'approved' : 'rejected'],
     );
     if (!rows[0]) return null;
-    if (decision === 'reject') return { cash: 0 };
+    if (decision === 'reject') return { ok: true };
     await restock(db, rows[0], userId);
-    return { cash: await payOut(db, rows[0], userId) };
+    return { ok: true };
   });
   if (!result) return void res.status(403).json({ error: 'You cannot decide on this return.' });
   await audit(req, userId, `return_${decision}:${id}`);

@@ -80,13 +80,13 @@ function App() {
   if (user.mustChangePassword) return <Login key="change" change onDone={signedIn} />;
   const dashboard = dashboards[user.role];
   const canManage = user.role === 'admin' || user.role === 'super_admin';
-  const canSeeStock = canManage || user.role === 'accounts' || user.role === 'sales';
+  const canSeeStock = canManage || user.role === 'sales';
   const canSeeSuppliers = canManage || user.role === 'accounts';
   const canDeliver = canManage || user.role === 'distributor';
   const current =
     (page === 'reports' && user.role !== 'customer') ||
     (page === 'backups' && canManage) ||
-    (page === 'returns' && canSeeSuppliers) ||
+    (page === 'returns' && (canSeeSuppliers || canSeeStock)) ||
     (page === 'accounts' && canSeeSuppliers) ||
     (page === 'debtors' && canSeeSuppliers) ||
     (page === 'deliveries' && canDeliver)
@@ -104,7 +104,7 @@ function App() {
     ['home', 'Dashboard', true],
     ['orders', 'Orders', canSeeStock],
     ['payments', 'Payments', canSeeSuppliers],
-    ['returns', 'Returns', canSeeSuppliers],
+    ['returns', user.role === 'accounts' ? 'Refunds' : 'Returns', canSeeSuppliers || canSeeStock],
     ['debtors', 'Debtors', canSeeSuppliers],
     ['accounts', 'Accounts', canSeeSuppliers],
     ['reports', 'Reports', user.role !== 'customer'],

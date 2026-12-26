@@ -17,7 +17,7 @@ const product = z.object({
   category: z.string().trim().min(1).max(40),
   reorderLevel: z.coerce.number().int().min(0),
   single: unit,
-  bulk: unit.extend({ name: z.enum(['Pack', 'Crate']) }).nullable(),
+  bulk: unit.extend({ name: z.enum(['Pack', 'Crate', 'Box']) }).nullable(),
 });
 
 export const products = Router();
@@ -141,7 +141,7 @@ products.post('/:id/stock', requireRole('admin'), async (req, res) => {
   res.json({ ok: true });
 });
 
-products.get('/:id/history', requireRole('admin', 'accounts'), async (req, res) => {
+products.get('/:id/history', requireRole('admin'), async (req, res) => {
   if (!z.uuid().safeParse(req.params.id).success) return void res.json([]);
   const { rows } = await pool.query(
     `SELECT m.id, m.quantity, m.reason, m.note, m.expiry_date::text AS expiry, m.created_at AS at,

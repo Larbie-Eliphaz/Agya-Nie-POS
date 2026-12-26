@@ -1,7 +1,7 @@
 # Deployment and runbook
 AenexTech · Agya Nie POS
 
-> Written for Windows.
+> Written for Windows. The production build was tested on Linux; rehearse these steps before the shop visit.
 
 ## Network
 - Server PC (SSD, 8 GB+) on cable, with a UPS for PC and router.
@@ -9,6 +9,8 @@ AenexTech · Agya Nie POS
 - Reserve a fixed address for the server (examples use 192.168.1.10). No port forwarding from the internet.
 - Windows: network profile Private, automatic updates, antivirus on, BitLocker, locked screen, no sleep.
 - PostgreSQL: set `listen_addresses = 'localhost'` in `postgresql.conf`.
+
+- Set Windows to time zone (UTC) Accra/Monrovia with automatic time on, on the server and every till.
 
 ## Install
 1. Install Node.js LTS, PostgreSQL, Git, [Caddy](https://caddyserver.com), [NSSM](https://nssm.cc).

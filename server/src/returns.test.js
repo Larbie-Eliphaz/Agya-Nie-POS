@@ -45,7 +45,9 @@ after(async () => {
 
 test('lost bottles are kept from the deposit, and drink returns need approval', async () => {
   branchId = await one('INSERT INTO branches (name) VALUES ($1) RETURNING id', [tag]);
-  const clerk = await loginAs('accounts');
+  const clerk = await loginAs('sales');
+  const cashier = await loginAs('accounts');
+  const pay = async (id) => (await call(`/returns/${id}/pay`, {}, cashier)).json();
   const admin = await loginAs('admin');
   const productId = await one(`INSERT INTO products (name, category) VALUES ($1,'x') RETURNING id`, [tag]);
   const orderId = await one(
@@ -67,12 +69,15 @@ test('lost bottles are kept from the deposit, and drink returns need approval', 
     call('/returns', { orderId, kind, refundTo: 'cash', lines: [{ itemId, ...line }], ...extra }, clerk);
 
   const empties = await (await send('empties', { bottlesBack: 20, bottlesLost: 4, cratesBack: 1 })).json();
-  assert.equal(empties.cash, 30); // 20 bottles + 1 crate; 4 cedis kept
+  assert.equal((await call(`/returns/${empties.id}/pay`, {}, cashier)).status, 409); // not yet approved
+  await call(`/returns/${empties.id}/approve`, {}, admin);
+  assert.equal((await pay(empties.id)).cash, 30); // 20 bottles + 1 crate; 4 cedis kept
   assert.equal((await send('goods', { units: 2 }, { reason: 'expired' })).status, 400);
   const goods = await (await send('goods', { units: 1 }, { reason: 'wrong_product' })).json();
   assert.equal((await call(`/returns/${goods.id}/approve`, {}, clerk)).status, 403);
-  const approved = await (await call(`/returns/${goods.id}/approve`, {}, admin)).json();
-  assert.equal(approved.cash, 194);
+  assert.equal((await call(`/returns/${goods.id}/approve`, {}, admin)).status, 200);
+  assert.equal((await pay(goods.id)).cash, 194);
+  assert.equal((await call(`/returns/${goods.id}/pay`, {}, cashier)).status, 409); // only once
   const stock = await owner.query(
     'SELECT sum(quantity)::int AS n FROM stock_movements WHERE product_id = $1',
     [productId],

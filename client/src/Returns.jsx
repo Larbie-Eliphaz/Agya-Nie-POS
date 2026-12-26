@@ -7,7 +7,8 @@ const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const label = (value) => value.replace(/_/g, ' ');
 
 export function Returns({ role }) {
-  const canRecord = role === 'accounts' || role === 'super_admin';
+  const canRecord = role === 'sales' || role === 'super_admin';
+  const canPay = role === 'accounts' || role === 'super_admin';
   const canApprove = role === 'admin' || role === 'super_admin';
   const [data, setData] = useState({ orders: [], returns: [] });
   const [query, setQuery] = useState('');
@@ -23,11 +24,15 @@ export function Returns({ role }) {
       const result = await api(path, body);
       setOpen(undefined);
       setMessage(
-        result.cash == null
+        path === '/returns'
           ? 'Sent for admin approval.'
-          : result.cash > 0
-            ? `Saved. Hand the customer ${cedis(result.cash)} in cash.`
-            : 'Saved. No cash to pay out.',
+          : path.endsWith('/approve')
+            ? 'Approved. The customer can go to Accounts.'
+            : path.endsWith('/reject')
+              ? 'Return rejected.'
+              : result.cash > 0
+                ? `Processed. Hand the customer ${cedis(result.cash)} in cash.`
+                : 'Processed against what the customer owes. No cash to pay.',
       );
       await load();
     } catch (e) {
@@ -68,7 +73,7 @@ export function Returns({ role }) {
 
   return (
     <section>
-      <h1>Returns and empties</h1>
+      <h1>{role === 'accounts' ? 'Refunds' : 'Returns and empties'}</h1>
       {open && (
         <Modal onClose={() => setOpen(undefined)}>
           <form className="panel" key={open.id + open.kind} onSubmit={save}>
@@ -84,8 +89,8 @@ export function Returns({ role }) {
                   <>
                     {i.bottles > 0 && field(i, 'bottlesBack', 'Good bottles back', i.bottles)}
                     {i.bottles > 0 && field(i, 'bottlesLost', 'Lost or damaged bottles', i.bottles)}
-                    {i.crates > 0 && field(i, 'cratesBack', 'Good crates back', i.crates)}
-                    {i.crates > 0 && field(i, 'cratesLost', 'Lost or damaged crates', i.crates)}
+                    {i.crates > 0 && field(i, 'cratesBack', 'Good crates or boxes back', i.crates)}
+                    {i.crates > 0 && field(i, 'cratesLost', 'Lost or damaged crates or boxes', i.crates)}
                   </>
                 )}
               </div>
@@ -198,6 +203,17 @@ export function Returns({ role }) {
                   <span className="badge">{r.status}</span>
                 </td>
                 <td>
+                  {canPay && r.status === 'approved' && (
+                    <button
+                      disabled={busy}
+                      onClick={async () =>
+                        (await confirm(`Process this refund of ${cedis(r.refund)}?`)) &&
+                        send(`/returns/${r.id}/pay`, {})
+                      }
+                    >
+                      Process refund
+                    </button>
+                  )}
                   {canApprove &&
                     r.status === 'pending' &&
                     ['approve', 'reject'].map((d) => (
