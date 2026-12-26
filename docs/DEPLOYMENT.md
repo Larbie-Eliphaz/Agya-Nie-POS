@@ -1,7 +1,7 @@
 # Deployment and runbook
 AenexTech · Agya Nie POS
 
-> Written for Windows. The production build was tested on Linux; rehearse these steps before the shop visit.
+> Written for Windows.
 
 ## Network
 - Server PC (SSD, 8 GB+) on cable, with a UPS for PC and router.
