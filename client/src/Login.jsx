@@ -67,7 +67,7 @@ export function Login({ change, onDone }) {
           {caps && <p className="warning">Caps Lock is on.</p>}
           {error && <p role="alert">{error}</p>}
           <button disabled={busy}>{change ? 'Save password' : 'Log in'}</button>
-          <small>Powered by Aenex Tech</small>
+          <small>Powered by AenexTech</small>
         </form>
       </div>
     </div>

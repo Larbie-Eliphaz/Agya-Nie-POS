@@ -50,6 +50,7 @@ summary.get('/', async (_req, res) => {
     ['Orders today', totals.orders],
     ['Low or out of stock', stock.low],
   ];
+  if (role === 'accounts') tiles.pop(); // stock is not an accounts matter
   if (!money) return void res.json({ tiles, recent });
 
   const chart = await rows(

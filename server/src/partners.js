@@ -61,8 +61,8 @@ function records(table, { read, write, schemaFor }) {
 }
 
 export const customers = records('customers', {
-  read: ['admin', 'accounts', 'sales'],
-  write: ['admin', 'accounts', 'sales'],
+  read: ['admin', 'sales'],
+  write: ['admin', 'sales'],
   // Only admins decide price type and credit; other roles' values are dropped.
   schemaFor: (role) =>
     ['admin', 'super_admin'].includes(role)

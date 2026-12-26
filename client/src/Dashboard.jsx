@@ -7,13 +7,13 @@ import { Portal } from './Portal';
 const cedis = (value) => `GH₵ ${Number(value).toFixed(2)}`;
 const shortcuts = [
   // [text, page, opens a new form, roles, colour, icon path]
-  ['New order', 'orders', true, ['sales', 'accounts', 'admin'], '#7c3aed', 'M12 5v14M5 12h14'],
+  ['New order', 'orders', true, ['sales', 'admin'], '#7c3aed', 'M12 5v14M5 12h14'],
   ['Receive payment', 'payments', false, ['accounts'], '#059669', 'M3 7h18v10H3zM12 10v4'],
   [
     'Add customer',
     'customers',
     true,
-    ['sales', 'accounts', 'admin'],
+    ['sales', 'admin'],
     '#0284c7',
     'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M19 8v6M16 11h6',
   ],
@@ -21,7 +21,7 @@ const shortcuts = [
     'Products',
     'products',
     false,
-    ['sales', 'accounts', 'admin'],
+    ['sales', 'admin'],
     '#db2777',
     'M4 8l8-5 8 5v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
   ],
@@ -116,7 +116,7 @@ export function Dashboard({ user, go }) {
         <LoginHistory />
       </>
     );
-  const canSearch = ['admin', 'accounts', 'sales'].includes(role);
+  const canSearch = ['admin', 'sales'].includes(role);
   const search = (page) => (e) => {
     e.preventDefault();
     go(page, { query: new FormData(e.currentTarget).get('q') });

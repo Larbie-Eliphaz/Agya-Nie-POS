@@ -22,7 +22,7 @@ export const debtors = Router();
 debtors.use(requireAuth);
 
 // Attendants see only the colour, so they can warn a customer at order entry.
-debtors.get('/flags', requireRole('admin', 'accounts', 'sales'), async (_req, res) => {
+debtors.get('/flags', requireRole('admin', 'sales'), async (_req, res) => {
   const b = await bands();
   const { rows } = await pool.query(
     `SELECT customer_id AS id, max(days)::int AS days FROM open_debts WHERE branch_id = ${branch} GROUP BY customer_id`,

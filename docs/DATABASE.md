@@ -7,6 +7,7 @@ PostgreSQL. Schema changes are numbered files in `db/migrations`. Money is `nume
 
 ```mermaid
 erDiagram
+  direction LR
   branches ||--o{ users : "branch_id"
   branches ||--o{ stock_movements : "branch_id"
   branches ||--o{ purchases : "branch_id"
@@ -44,6 +45,7 @@ erDiagram
   orders ||--o{ returns : "order_id"
   order_items ||--o{ return_lines : "order_item_id"
   returns ||--o{ return_lines : "return_id"
+  users ||--o{ returns : "paid_by"
   credit_bands
 ```
 
@@ -67,7 +69,7 @@ erDiagram
 | `purchase_items` | Lines and cost per unit | id bigint, purchase_id uuid, product_id uuid, unit_name text, unit_bottles int, quantity int, unit_cost numeric, expiry_date date |
 | `purchases` | Goods bought from suppliers | id uuid, supplier_id uuid, branch_id uuid, invoice_ref text, purchase_date date, total numeric, payment_method text, payment_reference text, amount_paid numeric, due_date date, user_id uuid, created_at timestamptz |
 | `return_lines` | Quantities and containers returned or lost | return_id uuid, order_item_id bigint, units int, bottles_back int, bottles_lost int, crates_back int, crates_lost int |
-| `returns` | Empties and drink returns | id uuid, order_id uuid, kind text, status text, reason text, refund_to text, refund numeric, goods_value numeric, fee numeric, created_by uuid, approved_by uuid, created_at timestamptz, approved_at timestamptz |
+| `returns` | Empties and drink returns | id uuid, order_id uuid, kind text, status text, reason text, refund_to text, refund numeric, goods_value numeric, fee numeric, created_by uuid, approved_by uuid, created_at timestamptz, approved_at timestamptz, paid_by uuid, paid_at timestamptz |
 | `sessions` | Active logins (token stored hashed) | token_hash text, user_id uuid, last_seen_at timestamptz, expires_at timestamptz |
 | `stock_movements` | Every stock change; stock is their sum | id bigint, product_id uuid, branch_id uuid, quantity int, reason text, expiry_date date, note text, user_id uuid, created_at timestamptz |
 | `suppliers` | Vendors | id uuid, name text, contact_person text, phone text, address text, is_active bool, created_at timestamptz |

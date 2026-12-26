@@ -27,6 +27,8 @@ reportRoutes.get('/:type', async (req, res) => {
   const staffOnly = ['sales', 'distributor'].includes(user.role);
   if (staffOnly && type !== 'employees')
     return void res.status(403).json({ error: 'You do not have access.' });
+  if (user.role === 'accounts' && type === 'stock')
+    return void res.status(403).json({ error: 'You do not have access.' });
   const own = !['admin', 'super_admin'].includes(user.role);
 
   const { period, date, format } = query.data;

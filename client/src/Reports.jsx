@@ -69,7 +69,9 @@ export function Reports({ role }) {
       <div className="row">
         <select aria-label="Report" value={type} onChange={(e) => setType(e.target.value)}>
           {types
-            .filter(([key]) => !staffOnly || key === 'employees')
+            .filter(
+              ([key]) => (!staffOnly || key === 'employees') && !(role === 'accounts' && key === 'stock'),
+            )
             .map(([key, name]) => (
               <option key={key} value={key}>
                 {name}

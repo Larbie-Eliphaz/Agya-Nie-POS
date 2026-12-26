@@ -24,6 +24,7 @@ flowchart LR
 
 - **Request flow:** browser → session cookie check → role check → SQL transaction → JSON.
 - **Paystack:** no webhooks (the server is not public). The server verifies pending payments every 60 s.
+- **Separation of duties:** sales sells and records returns, accounts handles money, admins approve.
 - **Money and stock** are calculated from movement records, never typed in as totals.
 - **Security:** Argon2id passwords, HttpOnly SameSite=Strict cookies, 30-minute idle and 12-hour limits,
   lockout after 5 failures, CSRF header, rate limiting, audit log, least-privilege database user.

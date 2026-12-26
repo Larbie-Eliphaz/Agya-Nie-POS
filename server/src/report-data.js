@@ -38,7 +38,7 @@ async function profit(args) {
   // Returns: drinks taken back reduce sales; restocked ones also give back their cost.
   const [back] = await run(
     `, done AS (SELECT r.* FROM returns r JOIN orders o ON o.id = r.order_id, p
-         WHERE o.branch_id = p.b AND r.status = 'approved' AND ${during('r.approved_at')})
+         WHERE o.branch_id = p.b AND r.status IN ('approved','paid') AND ${during('r.approved_at')})
      SELECT coalesce(sum(goods_value), 0)::float8 AS goods, coalesce(sum(fee), 0)::float8 AS fees,
        (SELECT coalesce(sum(l.units * i.unit_bottles * coalesce(c.c, 0)), 0) FROM done d
          JOIN return_lines l ON l.return_id = d.id JOIN order_items i ON i.id = l.order_item_id

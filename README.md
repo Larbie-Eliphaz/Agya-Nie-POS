@@ -1,7 +1,7 @@
 # Agya Nie POS
 
 A point-of-sale and shop management system for a wholesale and retail beverage shop, built by **AenexTech**.
-It handles orders, payments, stock, credit customers, deliveries, returns, accounts, reports and backups,
+Each drink sells singly and by pack, crate or box. It handles orders, payments, stock, credit customers, deliveries, returns, accounts, reports and backups,
 and runs on the shop's local network.
 
 ## Tech stack
