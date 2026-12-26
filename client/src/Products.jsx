@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage, confirm } from './ui';
@@ -117,93 +118,97 @@ export function Products({ canEdit, canSeeHistory }) {
         )}
       </div>
 
-      {selected && canEdit && (
-        <form className="panel" key={selected.id ?? 'new'} onSubmit={save}>
-          <h2>{selected.id ? `${selected.name} ${selected.size}` : 'New product'}</h2>
-          {input('name', 'Name', selected.name)}
-          {input('size', 'Size (e.g. 300ml)', selected.size, 'text', false)}
-          {input('category', 'Category', selected.category)}
-          {input('reorderLevel', 'Low-stock level (bottles)', selected.reorderLevel ?? 0, 'number')}
-          <h3>Single bottle or can</h3>
-          {unitFields.map(([key, label, type]) => (
-            <div key={key}>
-              {input(
-                `single.${key}`,
-                label,
-                units.single?.[key] ?? { name: 'Bottle', deposit: 0 }[key],
-                type,
-              )}
-            </div>
-          ))}
-          <h3>Pack or crate (leave the number empty if none)</h3>
-          <label>
-            Bottles inside
-            <input name="bulkBottles" type="number" min="2" defaultValue={units.bulk?.bottles} />
-            <small>{hints.bulkBottles}</small>
-          </label>
-          <label>
-            Pack or crate
-            <select name="bulk.name" defaultValue={units.bulk?.name ?? 'Crate'}>
-              <option>Crate</option>
-              <option>Pack</option>
-            </select>
-            <small>{hints['bulk.name']}</small>
-          </label>
-          {unitFields.slice(1).map(([key, label, type]) => (
-            <div key={key}>
-              {input(
-                `bulk.${key}`,
-                label,
-                units.bulk?.[key] ?? { name: 'Crate', deposit: 0, retail: 0, wholesale: 0 }[key],
-                type,
-              )}
-            </div>
-          ))}
-          <div className="row">
-            <button>Save product</button>
-            <button type="button" onClick={() => setSelected(undefined)}>
-              Close
-            </button>
-          </div>
-        </form>
-      )}
+      {selected && (
+        <Modal onClose={() => setSelected(undefined)}>
+          {selected && canEdit && (
+            <form className="panel" key={selected.id ?? 'new'} onSubmit={save}>
+              <h2>{selected.id ? `${selected.name} ${selected.size}` : 'New product'}</h2>
+              {input('name', 'Name', selected.name)}
+              {input('size', 'Size (e.g. 300ml)', selected.size, 'text', false)}
+              {input('category', 'Category', selected.category)}
+              {input('reorderLevel', 'Low-stock level (bottles)', selected.reorderLevel ?? 0, 'number')}
+              <h3>Single bottle or can</h3>
+              {unitFields.map(([key, label, type]) => (
+                <div key={key}>
+                  {input(
+                    `single.${key}`,
+                    label,
+                    units.single?.[key] ?? { name: 'Bottle', deposit: 0 }[key],
+                    type,
+                  )}
+                </div>
+              ))}
+              <h3>Pack or crate (leave the number empty if none)</h3>
+              <label>
+                Bottles inside
+                <input name="bulkBottles" type="number" min="2" defaultValue={units.bulk?.bottles} />
+                <small>{hints.bulkBottles}</small>
+              </label>
+              <label>
+                Pack or crate
+                <select name="bulk.name" defaultValue={units.bulk?.name ?? 'Crate'}>
+                  <option>Crate</option>
+                  <option>Pack</option>
+                </select>
+                <small>{hints['bulk.name']}</small>
+              </label>
+              {unitFields.slice(1).map(([key, label, type]) => (
+                <div key={key}>
+                  {input(
+                    `bulk.${key}`,
+                    label,
+                    units.bulk?.[key] ?? { name: 'Crate', deposit: 0, retail: 0, wholesale: 0 }[key],
+                    type,
+                  )}
+                </div>
+              ))}
+              <div className="row">
+                <button>Save product</button>
+                <button type="button" onClick={() => setSelected(undefined)}>
+                  Close
+                </button>
+              </div>
+            </form>
+          )}
 
-      {selected?.id && canEdit && (
-        <form className="panel" key={`stock-${selected.id}`} onSubmit={moveStock}>
-          <h2>Change stock ({selected.stock} bottles now)</h2>
-          <label>
-            Reason
-            <select name="reason">
-              <option value="received">Received</option>
-              <option value="returned">Returned by customer</option>
-              <option value="damaged">Damaged</option>
-              <option value="expired">Expired</option>
-              <option value="count">Stock count (enter the total counted)</option>
-            </select>
-          </label>
-          {units.bulk && input('packs', `${units.bulk.name}s`, '', 'number', false)}
-          <label>
-            Loose bottles
-            <input name="loose" type="number" min="0" />
-          </label>
-          {input('expiryDate', 'Expiry date', '', 'date', false)}
-          {input('note', 'Note', '', 'text', false)}
-          <div className="row">
-            <button>Record</button>
-          </div>
-        </form>
-      )}
+          {selected?.id && canEdit && (
+            <form className="panel" key={`stock-${selected.id}`} onSubmit={moveStock}>
+              <h2>Change stock ({selected.stock} bottles now)</h2>
+              <label>
+                Reason
+                <select name="reason">
+                  <option value="received">Received</option>
+                  <option value="returned">Returned by customer</option>
+                  <option value="damaged">Damaged</option>
+                  <option value="expired">Expired</option>
+                  <option value="count">Stock count (enter the total counted)</option>
+                </select>
+              </label>
+              {units.bulk && input('packs', `${units.bulk.name}s`, '', 'number', false)}
+              <label>
+                Loose bottles
+                <input name="loose" type="number" min="0" />
+              </label>
+              {input('expiryDate', 'Expiry date', '', 'date', false)}
+              {input('note', 'Note', '', 'text', false)}
+              <div className="row">
+                <button>Record</button>
+              </div>
+            </form>
+          )}
 
-      {history.length > 0 && (
-        <div className="panel">
-          <h3>Stock history</h3>
-          {history.map((h) => (
-            <small key={h.id}>
-              {new Date(h.at).toLocaleString('en-GB')}: {h.reason} {h.quantity > 0 ? '+' : ''}
-              {h.quantity} by {h.by ?? 'Unknown'} {h.expiry && `(expires ${h.expiry})`} {h.note}
-            </small>
-          ))}
-        </div>
+          {history.length > 0 && (
+            <div className="panel">
+              <h3>Stock history</h3>
+              {history.map((h) => (
+                <small key={h.id}>
+                  {new Date(h.at).toLocaleString('en-GB')}: {h.reason} {h.quantity > 0 ? '+' : ''}
+                  {h.quantity} by {h.by ?? 'Unknown'} {h.expiry && `(expires ${h.expiry})`} {h.note}
+                </small>
+              ))}
+            </div>
+          )}
+        </Modal>
       )}
 
       <div className="scroll">

@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage, confirm, prompt, alert } from './ui';
@@ -113,217 +114,221 @@ export function Orders({ canApprove, role, initial = {} }) {
       </div>
 
       {items && (
-        <form className="panel" onSubmit={save}>
-          <h2>New order</h2>
-          <label>
-            Customer
-            <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-              <option value="">Walk-in customer</option>
-              {customers
-                .filter((c) => c.is_active)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.phone})
-                  </option>
-                ))}
-            </select>
-            <small>Prices: {priceKey}</small>
-            {flags[customerId] && flags[customerId].days > 0 && (
-              <span className={`badge flag-${flags[customerId].flag}`}>
-                {flagNames[flags[customerId].flag]}: {flags[customerId].days} days overdue
-              </span>
-            )}
-          </label>
-          <label>
-            Payment
-            <select name="paymentType">
-              <option value="cash">Cash and carry</option>
-              <option value="credit">Credit</option>
-            </select>
-            <small>Accounts receives all money</small>
-          </label>
-          <label>
-            Collection
-            <select name="fulfilment">
-              <option value="pickup">Customer collects</option>
-              <option value="delivery">Delivery</option>
-            </select>
-          </label>
-          <label>
-            Delivery address
-            <input name="address" key={customerId} defaultValue={customer?.address} />
-            <small>Only for deliveries</small>
-          </label>
-          {items.map((r) => (
-            <div className="row line" key={r.key}>
-              <label>
-                Product
-                <select
-                  required
-                  value={r.productId}
-                  onChange={(e) => {
-                    const found = products.find((p) => p.id === e.target.value);
-                    change(r.key, { productId: found.id, kind: found.units.bulk ? 'bulk' : 'single' });
-                  }}
-                >
-                  <option value="" disabled>
-                    Choose
-                  </option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} {p.size} ({p.available} bottles available)
+        <Modal onClose={() => setItems(undefined)}>
+          <form className="panel" onSubmit={save}>
+            <h2>New order</h2>
+            <label>
+              Customer
+              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                <option value="">Walk-in customer</option>
+                {customers
+                  .filter((c) => c.is_active)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.phone})
                     </option>
                   ))}
-                </select>
-              </label>
-              <label>
-                Unit
-                <select value={r.kind} onChange={(e) => change(r.key, { kind: e.target.value })}>
-                  {Object.entries(products.find((p) => p.id === r.productId)?.units ?? {}).map(
-                    ([kind, u]) => (
-                      <option key={kind} value={kind}>
-                        {u.name} at {cedis(u[priceKey])}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </label>
-              <label>
-                Quantity
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={r.quantity}
-                  onChange={(e) => change(r.key, { quantity: e.target.value })}
-                />
-              </label>
-              {items.length > 1 && (
-                <button type="button" onClick={() => setItems(items.filter((x) => x.key !== r.key))}>
-                  Remove
-                </button>
+              </select>
+              <small>Prices: {priceKey}</small>
+              {flags[customerId] && flags[customerId].days > 0 && (
+                <span className={`badge flag-${flags[customerId].flag}`}>
+                  {flagNames[flags[customerId].flag]}: {flags[customerId].days} days overdue
+                </span>
               )}
+            </label>
+            <label>
+              Payment
+              <select name="paymentType">
+                <option value="cash">Cash and carry</option>
+                <option value="credit">Credit</option>
+              </select>
+              <small>Accounts receives all money</small>
+            </label>
+            <label>
+              Collection
+              <select name="fulfilment">
+                <option value="pickup">Customer collects</option>
+                <option value="delivery">Delivery</option>
+              </select>
+            </label>
+            <label>
+              Delivery address
+              <input name="address" key={customerId} defaultValue={customer?.address} />
+              <small>Only for deliveries</small>
+            </label>
+            {items.map((r) => (
+              <div className="row line" key={r.key}>
+                <label>
+                  Product
+                  <select
+                    required
+                    value={r.productId}
+                    onChange={(e) => {
+                      const found = products.find((p) => p.id === e.target.value);
+                      change(r.key, { productId: found.id, kind: found.units.bulk ? 'bulk' : 'single' });
+                    }}
+                  >
+                    <option value="" disabled>
+                      Choose
+                    </option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} {p.size} ({p.available} bottles available)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Unit
+                  <select value={r.kind} onChange={(e) => change(r.key, { kind: e.target.value })}>
+                    {Object.entries(products.find((p) => p.id === r.productId)?.units ?? {}).map(
+                      ([kind, u]) => (
+                        <option key={kind} value={kind}>
+                          {u.name} at {cedis(u[priceKey])}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label>
+                  Quantity
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={r.quantity}
+                    onChange={(e) => change(r.key, { quantity: e.target.value })}
+                  />
+                </label>
+                {items.length > 1 && (
+                  <button type="button" onClick={() => setItems(items.filter((x) => x.key !== r.key))}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+            {shortages.map((text) => (
+              <p className="warning" key={text}>
+                Not enough stock. {text}
+              </p>
+            ))}
+            <div className="row">
+              <button type="button" onClick={() => setItems([...items, blank()])}>
+                Add another product
+              </button>
+              <strong>Total with deposits: {cedis(estimate)}</strong>
             </div>
-          ))}
-          {shortages.map((text) => (
-            <p className="warning" key={text}>
-              Not enough stock. {text}
-            </p>
-          ))}
-          <div className="row">
-            <button type="button" onClick={() => setItems([...items, blank()])}>
-              Add another product
-            </button>
-            <strong>Total with deposits: {cedis(estimate)}</strong>
-          </div>
-          <div className="row">
-            <button disabled={busy}>Save order</button>
-            <button type="button" onClick={() => setItems(undefined)}>
-              Close
-            </button>
-          </div>
-        </form>
+            <div className="row">
+              <button disabled={busy}>Save order</button>
+              <button type="button" onClick={() => setItems(undefined)}>
+                Close
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {invoice && (
-        <div className="invoice">
-          <h2>Agya nie</h2>
-          <p>
-            Invoice {invoice.invoice}, {new Date(invoice.at).toLocaleString('en-GB')}
-            <br />
-            Customer: {invoice.customer}
-            <br />
-            Served by: {invoice.by}
-            <br />
-            Status: {label(invoice.status)}
-            {invoice.due && `, due ${invoice.due}`}
-            {invoice.address && (
-              <>
-                <br />
-                Deliver to: {invoice.address}
-              </>
-            )}
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Qty</th>
-                <th>Price</th>
-                <th>Deposit each</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoice.items.map((i, n) => (
-                <tr key={n}>
-                  <td>{i.description}</td>
-                  <td>{i.quantity}</td>
-                  <td>{cedis(i.price)}</td>
-                  <td>{cedis(i.deposit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p>
-            Goods: {cedis(invoice.goods)}
-            <br />
-            Refundable deposits: {cedis(invoice.deposit)}
-            <br />
-            <strong>Total: {cedis(invoice.total)}</strong>
-          </p>
-          {invoice.status === 'pending_payment' && (
+        <Modal onClose={() => setInvoice(undefined)}>
+          <div className="invoice">
+            <h2>Agya nie</h2>
             <p>
-              <strong>Please take this invoice to Accounts to pay.</strong>
+              Invoice {invoice.invoice}, {new Date(invoice.at).toLocaleString('en-GB')}
+              <br />
+              Customer: {invoice.customer}
+              <br />
+              Served by: {invoice.by}
+              <br />
+              Status: {label(invoice.status)}
+              {invoice.due && `, due ${invoice.due}`}
+              {invoice.address && (
+                <>
+                  <br />
+                  Deliver to: {invoice.address}
+                </>
+              )}
             </p>
-          )}
-          {['paid', 'credit_approved'].includes(invoice.status) && (
-            <p className="warning">
-              {invoice.fulfilment === 'delivery'
-                ? 'Ready: an admin releases delivery orders.'
-                : 'Ready: a sales person releases this order at the sales desk.'}
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th>Deposit each</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoice.items.map((i, n) => (
+                  <tr key={n}>
+                    <td>{i.description}</td>
+                    <td>{i.quantity}</td>
+                    <td>{cedis(i.price)}</td>
+                    <td>{cedis(i.deposit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              Goods: {cedis(invoice.goods)}
+              <br />
+              Refundable deposits: {cedis(invoice.deposit)}
+              <br />
+              <strong>Total: {cedis(invoice.total)}</strong>
             </p>
-          )}
-          <div className="row">
-            <button onClick={() => print()}>Print or save as PDF</button>
-            {['paid', 'credit_approved'].includes(invoice.status) &&
-              (role === 'super_admin' ||
-                (invoice.fulfilment === 'delivery' ? role === 'admin' : role === 'sales')) && (
+            {invoice.status === 'pending_payment' && (
+              <p>
+                <strong>Please take this invoice to Accounts to pay.</strong>
+              </p>
+            )}
+            {['paid', 'credit_approved'].includes(invoice.status) && (
+              <p className="warning">
+                {invoice.fulfilment === 'delivery'
+                  ? 'Ready: an admin releases delivery orders.'
+                  : 'Ready: a sales person releases this order at the sales desk.'}
+              </p>
+            )}
+            <div className="row">
+              <button onClick={() => print()}>Print or save as PDF</button>
+              {['paid', 'credit_approved'].includes(invoice.status) &&
+                (role === 'super_admin' ||
+                  (invoice.fulfilment === 'delivery' ? role === 'admin' : role === 'sales')) && (
+                  <button
+                    disabled={busy}
+                    onClick={async () =>
+                      (await confirm('Have the goods been handed over?')) &&
+                      send(`/orders/${invoice.id}/release`, {}, 'Goods released and stock updated.')
+                    }
+                  >
+                    Release goods
+                  </button>
+                )}
+              {canApprove && invoice.status === 'awaiting_approval' && (
                 <button
                   disabled={busy}
                   onClick={async () =>
-                    (await confirm('Have the goods been handed over?')) &&
-                    send(`/orders/${invoice.id}/release`, {}, 'Goods released and stock updated.')
+                    (await confirm('Approve this credit order?')) &&
+                    send(`/orders/${invoice.id}/approve`, {}, 'Credit approved.')
                   }
                 >
-                  Release goods
+                  Approve credit
                 </button>
               )}
-            {canApprove && invoice.status === 'awaiting_approval' && (
-              <button
-                disabled={busy}
-                onClick={async () =>
-                  (await confirm('Approve this credit order?')) &&
-                  send(`/orders/${invoice.id}/approve`, {}, 'Credit approved.')
-                }
-              >
-                Approve credit
-              </button>
-            )}
-            {(['pending_payment', 'awaiting_approval', 'credit_approved'].includes(invoice.status) ||
-              (invoice.opening && canApprove && invoice.status !== 'cancelled')) && (
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  const reason = await prompt('Why is this order being cancelled?');
-                  if (reason) void send(`/orders/${invoice.id}/cancel`, { reason }, 'Order cancelled.');
-                }}
-              >
-                Cancel order
-              </button>
-            )}
-            <button onClick={() => setInvoice(undefined)}>Close</button>
+              {(['pending_payment', 'awaiting_approval', 'credit_approved'].includes(invoice.status) ||
+                (invoice.opening && canApprove && invoice.status !== 'cancelled')) && (
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    const reason = await prompt('Why is this order being cancelled?');
+                    if (reason) void send(`/orders/${invoice.id}/cancel`, { reason }, 'Order cancelled.');
+                  }}
+                >
+                  Cancel order
+                </button>
+              )}
+              <button onClick={() => setInvoice(undefined)}>Close</button>
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       <div className="scroll">

@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage, confirm } from './ui';
@@ -22,6 +23,7 @@ export function Debtors({ role }) {
   const canReceive = role === 'accounts' || role === 'super_admin';
   const [data, setData] = useState({ debtors: [] });
   const [selected, setSelected] = useState();
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const isAdmin = role === 'admin' || role === 'super_admin';
   const [customers, setCustomers] = useState([]);
@@ -42,6 +44,7 @@ export function Debtors({ role }) {
     try {
       await api(path, body);
       setSelected(undefined);
+      setAdding(false);
       setMessage(done);
       await load();
     } catch (err) {
@@ -59,102 +62,113 @@ export function Debtors({ role }) {
         Total owed by customers: <strong>{cedis(total)}</strong>
       </p>
       {isAdmin && (
-        <form className="panel" onSubmit={(e) => send(e, '/debtors/opening', 'Earlier debt added.')}>
-          <h2>Add a debt from before this system</h2>
-          <label>
-            Customer
-            <select name="customerId" required defaultValue="">
-              <option value="" disabled>
-                Choose
-              </option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.phone})
+        <div className="row">
+          <button className="primary" onClick={() => setAdding(true)}>
+            Add an earlier debt
+          </button>
+        </div>
+      )}
+      {adding && (
+        <Modal onClose={() => setAdding(false)}>
+          <form className="panel" onSubmit={(e) => send(e, '/debtors/opening', 'Earlier debt added.')}>
+            <h2>Add a debt from before this system</h2>
+            <label>
+              Customer
+              <select name="customerId" required defaultValue="">
+                <option value="" disabled>
+                  Choose
                 </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Amount still owed (GH₵)
-            <input name="amount" type="number" min="0.01" step="0.01" required />
-          </label>
-          <label>
-            Date it was due
-            <input name="due" type="date" required />
-            <small>Sets the colour flag</small>
-          </label>
-          <div className="row">
-            <button disabled={busy}>Add debt</button>
-          </div>
-        </form>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.phone})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Amount still owed (GH₵)
+              <input name="amount" type="number" min="0.01" step="0.01" required />
+            </label>
+            <label>
+              Date it was due
+              <input name="due" type="date" required />
+              <small>Sets the colour flag</small>
+            </label>
+            <div className="row">
+              <button disabled={busy}>Add debt</button>
+            </div>
+          </form>
+        </Modal>
       )}
       {selected && (
-        <div className="invoice">
-          <h2>Agya nie: customer statement</h2>
-          <p>
-            {selected.name}, {selected.phone}
-            <br />
-            As at {new Date().toLocaleDateString('en-GB')}
-          </p>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Invoice</th>
-                  <th>Due</th>
-                  <th>Total</th>
-                  <th>Paid</th>
-                  <th>Balance</th>
-                  <th>Days overdue</th>
-                </tr>
-              </thead>
-              <tbody>
-                {selected.invoices.map((i) => (
-                  <tr key={i.invoice}>
-                    <td>{i.invoice}</td>
-                    <td>{i.due}</td>
-                    <td>{cedis(i.total)}</td>
-                    <td>{cedis(i.paid)}</td>
-                    <td>{cedis(i.balance)}</td>
-                    <td>{i.days}</td>
+        <Modal onClose={() => setSelected(undefined)}>
+          <div className="invoice">
+            <h2>Agya nie: customer statement</h2>
+            <p>
+              {selected.name}, {selected.phone}
+              <br />
+              As at {new Date().toLocaleDateString('en-GB')}
+            </p>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Due</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Days overdue</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {selected.invoices.map((i) => (
+                    <tr key={i.invoice}>
+                      <td>{i.invoice}</td>
+                      <td>{i.due}</td>
+                      <td>{cedis(i.total)}</td>
+                      <td>{cedis(i.paid)}</td>
+                      <td>{cedis(i.balance)}</td>
+                      <td>{i.days}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p>
+              <strong>Amount owed: {cedis(selected.balance)}</strong>
+            </p>
+            {canReceive && (
+              <form
+                className="row"
+                onSubmit={(e) => send(e, `/debtors/${selected.id}/repay`, 'Repayment recorded.')}
+              >
+                <input
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Amount"
+                  aria-label="Amount"
+                  required
+                />
+                <select name="method" aria-label="Method">
+                  <option value="cash">Cash</option>
+                  <option value="mobile_money">Mobile money, manual</option>
+                  <option value="bank">Bank transfer, manual</option>
+                  <option value="cheque">Cheque, manual</option>
+                </select>
+                <input name="payer" defaultValue={selected.name} aria-label="Paid by" required />
+                <input name="reference" placeholder="Reference (manual)" aria-label="Reference" />
+                <button disabled={busy}>Record repayment</button>
+              </form>
+            )}
+            <div className="row">
+              <button onClick={() => print()}>Print or save as PDF</button>
+              <button onClick={() => setSelected(undefined)}>Close</button>
+            </div>
           </div>
-          <p>
-            <strong>Amount owed: {cedis(selected.balance)}</strong>
-          </p>
-          {canReceive && (
-            <form
-              className="row"
-              onSubmit={(e) => send(e, `/debtors/${selected.id}/repay`, 'Repayment recorded.')}
-            >
-              <input
-                name="amount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="Amount"
-                aria-label="Amount"
-                required
-              />
-              <select name="method" aria-label="Method">
-                <option value="cash">Cash</option>
-                <option value="mobile_money">Mobile money, manual</option>
-                <option value="bank">Bank transfer, manual</option>
-                <option value="cheque">Cheque, manual</option>
-              </select>
-              <input name="payer" defaultValue={selected.name} aria-label="Paid by" required />
-              <input name="reference" placeholder="Reference (manual)" aria-label="Reference" />
-              <button disabled={busy}>Record repayment</button>
-            </form>
-          )}
-          <div className="row">
-            <button onClick={() => print()}>Print or save as PDF</button>
-            <button onClick={() => setSelected(undefined)}>Close</button>
-          </div>
-        </div>
+        </Modal>
       )}
       <div className="scroll">
         <table>

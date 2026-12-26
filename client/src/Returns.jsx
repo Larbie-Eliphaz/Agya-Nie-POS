@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage, confirm } from './ui';
@@ -69,50 +70,52 @@ export function Returns({ role }) {
     <section>
       <h1>Returns and empties</h1>
       {open && (
-        <form className="panel" key={open.id + open.kind} onSubmit={save}>
-          <h2>
-            {open.kind === 'empties' ? 'Empties' : 'Returned drinks'}: {open.invoice}, {open.customer}
-          </h2>
-          {open.items.map((i) => (
-            <div className="row line" key={i.id}>
-              <strong>{i.description}</strong>
-              {open.kind === 'goods' ? (
-                field(i, 'units', `Quantity returned (bought ${i.quantity})`)
-              ) : (
-                <>
-                  {i.bottles > 0 && field(i, 'bottlesBack', 'Good bottles back', i.bottles)}
-                  {i.bottles > 0 && field(i, 'bottlesLost', 'Lost or damaged bottles', i.bottles)}
-                  {i.crates > 0 && field(i, 'cratesBack', 'Good crates back', i.crates)}
-                  {i.crates > 0 && field(i, 'cratesLost', 'Lost or damaged crates', i.crates)}
-                </>
-              )}
-            </div>
-          ))}
-          {open.kind === 'goods' && (
+        <Modal onClose={() => setOpen(undefined)}>
+          <form className="panel" key={open.id + open.kind} onSubmit={save}>
+            <h2>
+              {open.kind === 'empties' ? 'Empties' : 'Returned drinks'}: {open.invoice}, {open.customer}
+            </h2>
+            {open.items.map((i) => (
+              <div className="row line" key={i.id}>
+                <strong>{i.description}</strong>
+                {open.kind === 'goods' ? (
+                  field(i, 'units', `Quantity returned (bought ${i.quantity})`)
+                ) : (
+                  <>
+                    {i.bottles > 0 && field(i, 'bottlesBack', 'Good bottles back', i.bottles)}
+                    {i.bottles > 0 && field(i, 'bottlesLost', 'Lost or damaged bottles', i.bottles)}
+                    {i.crates > 0 && field(i, 'cratesBack', 'Good crates back', i.crates)}
+                    {i.crates > 0 && field(i, 'cratesLost', 'Lost or damaged crates', i.crates)}
+                  </>
+                )}
+              </div>
+            ))}
+            {open.kind === 'goods' && (
+              <label>
+                Reason
+                <select name="reason">
+                  <option value="wrong_product">Wrong product delivered</option>
+                  <option value="expired">Expired</option>
+                </select>
+                <small>Within 3 days only</small>
+              </label>
+            )}
             <label>
-              Reason
-              <select name="reason">
-                <option value="wrong_product">Wrong product delivered</option>
-                <option value="expired">Expired</option>
+              Give value back as
+              <select name="refundTo">
+                <option value="cash">Cash</option>
+                <option value="debt">Reduce what they owe</option>
               </select>
-              <small>Within 3 days only</small>
+              <small>Any unpaid part of this invoice is reduced first</small>
             </label>
-          )}
-          <label>
-            Give value back as
-            <select name="refundTo">
-              <option value="cash">Cash</option>
-              <option value="debt">Reduce what they owe</option>
-            </select>
-            <small>Any unpaid part of this invoice is reduced first</small>
-          </label>
-          <div className="row">
-            <button disabled={busy}>Save</button>
-            <button type="button" onClick={() => setOpen(undefined)}>
-              Close
-            </button>
-          </div>
-        </form>
+            <div className="row">
+              <button disabled={busy}>Save</button>
+              <button type="button" onClick={() => setOpen(undefined)}>
+                Close
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
       {canRecord && (
         <>

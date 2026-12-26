@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { api } from './api';
@@ -82,106 +83,112 @@ export function Payments({ role }) {
     <section>
       <h1>Payments</h1>
       {qr && (
-        <div className="invoice">
-          <h2>Scan to pay</h2>
-          <img src={qr.image} alt="Paystack payment QR code" />
-          <p>
-            <a href={qr.url} target="_blank" rel="noreferrer">
-              {qr.url}
-            </a>
-          </p>
-          <p className="muted">Send this link to a customer who is not in the shop.</p>
-          <button onClick={() => setQr(undefined)}>Close</button>
-        </div>
+        <Modal onClose={() => setQr(undefined)}>
+          <div className="invoice">
+            <h2>Scan to pay</h2>
+            <img src={qr.image} alt="Paystack payment QR code" />
+            <p>
+              <a href={qr.url} target="_blank" rel="noreferrer">
+                {qr.url}
+              </a>
+            </p>
+            <p className="muted">Send this link to a customer who is not in the shop.</p>
+            <button onClick={() => setQr(undefined)}>Close</button>
+          </div>
+        </Modal>
       )}
       {receipt && (
-        <div className="invoice">
-          <h2>Agya nie</h2>
-          <p>
-            Receipt {receipt.receipt} for invoice {receipt.invoice}
-            <br />
-            {new Date(receipt.at).toLocaleString('en-GB')}
-            <br />
-            Received from: {receipt.payer}
-            <br />
-            Received by: {receipt.by}
-            <br />
-            Method: {label(receipt.method)} into {receipt.account}
-            <br />
-            {receipt.reference && (
-              <>
-                Reference: {receipt.reference}
-                <br />
-              </>
-            )}
-            <strong>Amount: {cedis(receipt.amount)}</strong>
-            <br />
-            Invoice balance now: {cedis(receipt.balance)}
-          </p>
-          <ul>
-            {receipt.items?.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-          <p>
-            <strong>
-              {Number(receipt.balance) > 0
-                ? 'Not yet paid in full.'
-                : receipt.fulfilment === 'delivery'
-                  ? 'Paid in full. Your goods will be delivered.'
-                  : 'Paid in full. Show this receipt at the sales desk to collect your goods.'}
-            </strong>
-          </p>
-          <div className="row">
-            <button onClick={() => print()}>Print or save as PDF</button>
-            <button onClick={() => setReceipt(undefined)}>Close</button>
+        <Modal onClose={() => setReceipt(undefined)}>
+          <div className="invoice">
+            <h2>Agya nie</h2>
+            <p>
+              Receipt {receipt.receipt} for invoice {receipt.invoice}
+              <br />
+              {new Date(receipt.at).toLocaleString('en-GB')}
+              <br />
+              Received from: {receipt.payer}
+              <br />
+              Received by: {receipt.by}
+              <br />
+              Method: {label(receipt.method)} into {receipt.account}
+              <br />
+              {receipt.reference && (
+                <>
+                  Reference: {receipt.reference}
+                  <br />
+                </>
+              )}
+              <strong>Amount: {cedis(receipt.amount)}</strong>
+              <br />
+              Invoice balance now: {cedis(receipt.balance)}
+            </p>
+            <ul>
+              {receipt.items?.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+            <p>
+              <strong>
+                {Number(receipt.balance) > 0
+                  ? 'Not yet paid in full.'
+                  : receipt.fulfilment === 'delivery'
+                    ? 'Paid in full. Your goods will be delivered.'
+                    : 'Paid in full. Show this receipt at the sales desk to collect your goods.'}
+              </strong>
+            </p>
+            <div className="row">
+              <button onClick={() => print()}>Print or save as PDF</button>
+              <button onClick={() => setReceipt(undefined)}>Close</button>
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
       {order && (
-        <form className="panel" key={order.id} onSubmit={pay}>
-          <h2>
-            {order.invoice}: {order.customer}
-          </h2>
-          <label>
-            Amount (GH₵)
-            <input
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              required
-              defaultValue={(order.total - order.paid).toFixed(2)}
-            />
-            <small>Less than the balance records a part payment</small>
-          </label>
-          <label>
-            Method
-            <select name="method">
-              <option value="cash">Cash</option>
-              <option value="paystack">Paystack (QR code)</option>
-              <option value="mobile_money">Mobile money, manual</option>
-              <option value="bank">Bank transfer, manual</option>
-              <option value="cheque">Cheque, manual</option>
-            </select>
-            <small>Manual entries need admin approval</small>
-          </label>
-          <label>
-            Paid by
-            <input name="payer" required defaultValue={order.customer} />
-          </label>
-          <label>
-            Reference
-            <input name="reference" />
-            <small>For manual entries only</small>
-          </label>
-          <div className="row">
-            <button disabled={busy}>Record payment</button>
-            <button type="button" onClick={() => setOrder(undefined)}>
-              Close
-            </button>
-          </div>
-        </form>
+        <Modal onClose={() => setOrder(undefined)}>
+          <form className="panel" key={order.id} onSubmit={pay}>
+            <h2>
+              {order.invoice}: {order.customer}
+            </h2>
+            <label>
+              Amount (GH₵)
+              <input
+                name="amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                defaultValue={(order.total - order.paid).toFixed(2)}
+              />
+              <small>Less than the balance records a part payment</small>
+            </label>
+            <label>
+              Method
+              <select name="method">
+                <option value="cash">Cash</option>
+                <option value="paystack">Paystack (QR code)</option>
+                <option value="mobile_money">Mobile money, manual</option>
+                <option value="bank">Bank transfer, manual</option>
+                <option value="cheque">Cheque, manual</option>
+              </select>
+              <small>Manual entries need admin approval</small>
+            </label>
+            <label>
+              Paid by
+              <input name="payer" required defaultValue={order.customer} />
+            </label>
+            <label>
+              Reference
+              <input name="reference" />
+              <small>For manual entries only</small>
+            </label>
+            <div className="row">
+              <button disabled={busy}>Record payment</button>
+              <button type="button" onClick={() => setOrder(undefined)}>
+                Close
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
       {canReceive && (
         <>

@@ -1,3 +1,4 @@
+import { Modal } from './Modal';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { notify as setMessage } from './ui';
@@ -96,66 +97,70 @@ export function Partners({ kind, role, initial = {} }) {
         </button>
       </div>
       {selected && (
-        <form className="panel" key={selected.id ?? 'new'} onSubmit={save}>
-          <h2>{selected.id ? selected.name : `New ${kind.slice(0, -1)}`}</h2>
-          {fields.map(([column, label, hint, type = 'text']) => (
-            <label key={column}>
-              {label}
-              {Array.isArray(type) ? (
-                <select name={column} defaultValue={selected[column] ?? type[0][0]}>
-                  {type.map(([value, text]) => (
-                    <option key={value} value={value}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  name={column}
-                  type={type}
-                  min="0"
-                  step="0.01"
-                  defaultValue={selected[column] ?? (type === 'number' ? 0 : '')}
-                  required={column === 'name' || column === 'phone'}
-                />
+        <Modal onClose={() => setSelected(undefined)}>
+          {selected && (
+            <form className="panel" key={selected.id ?? 'new'} onSubmit={save}>
+              <h2>{selected.id ? selected.name : `New ${kind.slice(0, -1)}`}</h2>
+              {fields.map(([column, label, hint, type = 'text']) => (
+                <label key={column}>
+                  {label}
+                  {Array.isArray(type) ? (
+                    <select name={column} defaultValue={selected[column] ?? type[0][0]}>
+                      {type.map(([value, text]) => (
+                        <option key={value} value={value}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      name={column}
+                      type={type}
+                      min="0"
+                      step="0.01"
+                      defaultValue={selected[column] ?? (type === 'number' ? 0 : '')}
+                      required={column === 'name' || column === 'phone'}
+                    />
+                  )}
+                  <small>{hint}</small>
+                </label>
+              ))}
+              {(!isCustomer || isAdmin) && (
+                <label>
+                  Status
+                  <select name="is_active" defaultValue={String(selected.is_active ?? true)}>
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                  <small>Inactive records are kept, not deleted</small>
+                </label>
               )}
-              <small>{hint}</small>
-            </label>
-          ))}
-          {(!isCustomer || isAdmin) && (
-            <label>
-              Status
-              <select name="is_active" defaultValue={String(selected.is_active ?? true)}>
-                <option value="true">Active</option>
-                <option value="false">Inactive</option>
-              </select>
-              <small>Inactive records are kept, not deleted</small>
-            </label>
+              <div className="row">
+                <button>Save</button>
+                <button type="button" onClick={() => setSelected(undefined)}>
+                  Close
+                </button>
+              </div>
+            </form>
           )}
-          <div className="row">
-            <button>Save</button>
-            <button type="button" onClick={() => setSelected(undefined)}>
-              Close
-            </button>
-          </div>
-        </form>
-      )}
-      {isCustomer && isAdmin && selected?.id && (
-        <form className="panel" key={`login-${selected.id}`} onSubmit={createLogin}>
-          <h2>Customer login</h2>
-          <label>
-            Username
-            <input name="username" required pattern="[A-Za-z0-9._]{3,30}" />
-          </label>
-          <label>
-            Temporary password
-            <input name="password" type="password" required minLength={10} />
-            <small>They change it at first login</small>
-          </label>
-          <div className="row">
-            <button>Create login</button>
-          </div>
-        </form>
+          {isCustomer && isAdmin && selected?.id && (
+            <form className="panel" key={`login-${selected.id}`} onSubmit={createLogin}>
+              <h2>Customer login</h2>
+              <label>
+                Username
+                <input name="username" required pattern="[A-Za-z0-9._]{3,30}" />
+              </label>
+              <label>
+                Temporary password
+                <input name="password" type="password" required minLength={10} />
+                <small>They change it at first login</small>
+              </label>
+              <div className="row">
+                <button>Create login</button>
+              </div>
+            </form>
+          )}
+        </Modal>
       )}
       <div className="scroll">
         <table>
