@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from './api';
+import { Clock } from './Clock';
 
 export function Login({ change, onDone }) {
   const [error, setError] = useState('');
@@ -34,6 +35,7 @@ export function Login({ change, onDone }) {
           </svg>
           <h2>Agya Nie</h2>
           <p>Wholesale and retail beverages</p>
+          <Clock />
         </div>
         <form onSubmit={submit}>
           <h1>{change ? 'Choose a new password' : 'Welcome back'}</h1>

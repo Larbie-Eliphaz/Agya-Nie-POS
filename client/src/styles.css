@@ -847,20 +847,117 @@ tbody tr:hover {
   }
 }
 /* Colour */
-h1 { color: var(--green-dark); }
-h2, h3 { color: var(--green); }
-.tiles .tile { --tone: #14603f; border-top-color: var(--tone); }
-.tiles .tile:nth-child(6n + 2) { --tone: #6d28d9; }
-.tiles .tile:nth-child(6n + 3) { --tone: #b45309; }
-.tiles .tile:nth-child(6n + 4) { --tone: #0369a1; }
-.tiles .tile:nth-child(6n + 5) { --tone: #be185d; }
-.tiles .tile:nth-child(6n) { --tone: #0f766e; }
-.tiles .figure { color: var(--tone); }
-.tiles small { font-weight: 600; }
-.item > span:first-child { color: #0369a1; font-weight: 600; }
-.item > span:last-child { color: #14603f; font-weight: 700; }
-th { color: var(--green-dark); }
-main button:not(.primary, .shortcut, .item, .close, .who, form button:not([type])) { color: #0b5c99; border-color: #b9d4e8; }
-main button:not(:disabled, .primary, .shortcut, .item, .close, .who, form button:not([type])):hover { background: #0b5c99; border-color: #0b5c99; color: #fff; }
-.shortcut { color: #1c2a23; }
-.shortcut:hover { color: var(--green); background: #eef7f1; }
+h1 {
+  color: var(--green-dark);
+}
+h2,
+h3 {
+  color: var(--green);
+}
+.tiles .tile {
+  --tone: #14603f;
+  border-top-color: var(--tone);
+}
+.tiles .tile:nth-child(6n + 2) {
+  --tone: #6d28d9;
+}
+.tiles .tile:nth-child(6n + 3) {
+  --tone: #b45309;
+}
+.tiles .tile:nth-child(6n + 4) {
+  --tone: #0369a1;
+}
+.tiles .tile:nth-child(6n + 5) {
+  --tone: #be185d;
+}
+.tiles .tile:nth-child(6n) {
+  --tone: #0f766e;
+}
+.tiles .figure {
+  color: var(--tone);
+}
+.tiles small {
+  font-weight: 600;
+}
+.item > span:first-child {
+  color: #0369a1;
+  font-weight: 600;
+}
+.item > span:last-child {
+  color: #14603f;
+  font-weight: 700;
+}
+th {
+  color: var(--green-dark);
+}
+main button:not(.primary, .shortcut, .item, .close, .who, form button:not([type])) {
+  color: #0b5c99;
+  border-color: #b9d4e8;
+}
+main button:not(:disabled, .primary, .shortcut, .item, .close, .who, form button:not([type])):hover {
+  background: #0b5c99;
+  border-color: #0b5c99;
+  color: #fff;
+}
+.shortcut {
+  color: #1c2a23;
+}
+.shortcut:hover {
+  color: var(--green);
+  background: #eef7f1;
+}
+/* Large cards: two to a row; an odd one at the end takes the whole row */
+.boards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.boards > * {
+  align-content: start;
+}
+.boards > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+/* Figure cards: three to a row, or two when there are four */
+.tiles:has(.figure) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tiles:has(.figure):has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.figure {
+  white-space: nowrap;
+  font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+}
+@media (max-width: 900px) {
+  .boards,
+  .tiles:has(.figure),
+  .tiles:has(.figure):has(> :nth-child(4):last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Clock */
+header .clock {
+  margin-right: auto;
+  text-align: left;
+}
+.clock {
+  display: grid;
+  line-height: 1.25;
+}
+.clock strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--green-dark);
+}
+.clock span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.brand-side .clock {
+  margin-top: 1rem;
+  justify-items: center;
+}
+.brand-side .clock strong,
+.brand-side .clock span {
+  color: #fff;
+}
